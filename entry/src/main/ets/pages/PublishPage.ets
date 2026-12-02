@@ -3,11 +3,11 @@ import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
 import { CURRENT_USER_ID, DEFAULT_CAMPUS, DEFAULT_MEETUP } from '../data/SeedData';
+import { CATEGORIES } from '../data/Categories';
 import { NavBar } from '../components/NavBar';
 import { FormRow } from '../components/FormRow';
 import { PillButton } from '../components/PillButton';
 
-const CATEGORIES: string[] = ['电子产品', '学习用品', '生活用品', '其他'];
 const CONDITIONS: string[] = ['全新', '95新', '9成新', '8成新', '7成新及以下'];
 
 /** 发布闲置 —— 视觉基准第 3 屏：上传区 + 表单 + 底部发布。 */

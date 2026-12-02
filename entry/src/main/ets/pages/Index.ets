@@ -2,6 +2,7 @@ import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
+import { CategoryTab } from '../components/CategoryTab';
 import { ProductCard } from '../components/ProductCard';
 import { HomeTabBar } from '../components/HomeTabBar';
 import { DetailPage } from './DetailPage';
@@ -176,7 +177,11 @@ struct Index {
     .borderRadius(14)
     .shadow({ radius: 16, color: Theme.SHADOW_COLOR, offsetY: 4 })
     .onClick(() => {
-      this.todo(item.title);
+      if (item.title === '闲置市场') {
+        this.currentTab = 1;
+      } else {
+        this.todo(item.title);
+      }
     })
   }
 
@@ -198,14 +203,13 @@ struct Index {
     }
     .width('100%')
     .onClick(() => {
-      this.todo('分类');
+      this.currentTab = 1;
     })
   }
 
   @Builder
-  homeContent() {
-    Stack({ alignContent: Alignment.Bottom }) {
-      Scroll() {
+  homeScroll() {
+    Scroll() {
         Column({ space: Theme.SECTION_GAP }) {
           this.locationRow()
           this.searchBar()
@@ -241,27 +245,38 @@ struct Index {
       .align(Alignment.Top)
       .edgeEffect(EdgeEffect.Spring)
 
-      HomeTabBar({
-        current: this.currentTab,
-        onSelect: (index: number) => {
-          if (index === 0) {
-            this.currentTab = 0;
-          } else if (index === 2) {
-            this.pathStack.pushPath({ name: 'publish' });
-          } else {
-            this.todo(index === 1 ? '分类' : (index === 3 ? '消息' : '个人中心'));
-          }
-        }
-      })
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(Theme.BG)
   }
 
   build() {
     Navigation(this.pathStack) {
-      this.homeContent()
+      Stack({ alignContent: Alignment.Bottom }) {
+        if (this.currentTab === 0) {
+          this.homeScroll()
+        } else {
+          CategoryTab({
+            listings: this.listings,
+            onOpen: (id: string) => { this.openDetail(id); },
+            onPublish: () => { this.pathStack.pushPath({ name: 'publish' }); }
+          })
+        }
+        HomeTabBar({
+          current: this.currentTab,
+          onSelect: (index: number) => {
+            if (index === 0) {
+              this.currentTab = 0;
+            } else if (index === 1) {
+              this.currentTab = 1;
+            } else if (index === 2) {
+              this.pathStack.pushPath({ name: 'publish' });
+            } else {
+              this.todo(index === 3 ? '消息' : '个人中心');
+            }
+          }
+        })
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Theme.BG)
     }
     .navDestination(this.routeMap)
     .hideTitleBar(true)

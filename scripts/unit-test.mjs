@@ -14,7 +14,10 @@ fs.rmSync(out, { recursive: true, force: true });
 const files = [
   ['entry/src/main/ets/model/Listing.ets', 'model/Listing.js'],
   ['entry/src/main/ets/service/LocalStore.ets', 'service/LocalStore.js'],
-  ['tests/LocalStore.test.ts', 'tests/LocalStore.test.js']
+  ['entry/src/main/ets/service/Query.ets', 'service/Query.js'],
+  ['entry/src/main/ets/data/Categories.ets', 'data/Categories.js'],
+  ['tests/LocalStore.test.ts', 'tests/LocalStore.test.js'],
+  ['tests/Query.test.ts', 'tests/Query.test.js']
 ];
 
 for (const [src, dest] of files) {
@@ -22,6 +25,7 @@ for (const [src, dest] of files) {
   if (src.startsWith('tests/')) {
     code = code
       .replace('../entry/src/main/ets/service/LocalStore', '../service/LocalStore')
+      .replace('../entry/src/main/ets/service/Query', '../service/Query')
       .replace('../entry/src/main/ets/model/Listing', '../model/Listing');
   }
   const js = ts.transpileModule(code, {
@@ -33,3 +37,4 @@ for (const [src, dest] of files) {
 }
 
 require(path.join(out, 'tests/LocalStore.test.js'));
+require(path.join(out, 'tests/Query.test.js'));
