@@ -1,0 +1,35 @@
+// 宿主侧单元测试运行器：把纯逻辑 .ets 用 SDK 自带 TypeScript  transpile 后在 node 跑断言。
+// 只测 service/model 纯逻辑接缝；UI 验证走模拟器截图。
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ts = require('D:/devecostudio-windows-26.0.0.851/DevEco Studio/sdk/default/openharmony/ets/build-tools/ets-loader/node_modules/typescript/lib/typescript.js');
+
+const root = 'F:/campus-flow/app';
+const out = path.join(root, '.tmp-unit');
+fs.rmSync(out, { recursive: true, force: true });
+
+const files = [
+  ['entry/src/main/ets/model/Listing.ets', 'model/Listing.js'],
+  ['entry/src/main/ets/service/LocalStore.ets', 'service/LocalStore.js'],
+  ['tests/LocalStore.test.ts', 'tests/LocalStore.test.js']
+];
+
+for (const [src, dest] of files) {
+  let code = fs.readFileSync(path.join(root, src), 'utf8');
+  if (src.startsWith('tests/')) {
+    code = code
+      .replace('../entry/src/main/ets/service/LocalStore', '../service/LocalStore')
+      .replace('../entry/src/main/ets/model/Listing', '../model/Listing');
+  }
+  const js = ts.transpileModule(code, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
+  }).outputText;
+  const dp = path.join(out, dest);
+  fs.mkdirSync(path.dirname(dp), { recursive: true });
+  fs.writeFileSync(dp, js);
+}
+
+require(path.join(out, 'tests/LocalStore.test.js'));
