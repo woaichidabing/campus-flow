@@ -1,0 +1,224 @@
+import { promptAction } from '@kit.ArkUI';
+import { Theme } from '../common/Theme';
+import { Listing } from '../model/Listing';
+import { AppStore } from '../service/AppStore';
+import { sellerNameOf } from '../data/SeedData';
+import { Chip } from '../components/Chip';
+import { PillButton } from '../components/PillButton';
+
+/** 商品详情 —— 视觉基准第 2 屏：沉浸大图 + 价格/标签 + 卖家 + 描述 + 地点 + 底部操作。 */
+@Component
+export struct DetailPage {
+  pathStack: NavPathStack = new NavPathStack();
+  @StorageProp('detailId') detailId: string = '';
+  @State item: Listing | null = null;
+  @StorageLink('detailFav') fav: boolean = false;
+
+  aboutToAppear(): void {
+    this.item = AppStore.get().getListing(this.detailId);
+    if (this.item !== null) {
+      AppStorage.setOrCreate('detailFav', AppStore.get().isFavorite(this.item.id));
+    }
+  }
+
+  private toggleFav(): void {
+    if (this.item === null) {
+      return;
+    }
+    const next = !AppStore.get().isFavorite(this.item.id);
+    AppStore.get().toggleFavorite(this.item.id);
+    AppStorage.setOrCreate('detailFav', next);
+    promptAction.showToast({ message: next ? '已收藏' : '已取消收藏', duration: 1200 });
+  }
+
+  private sellerName(): string {
+    return sellerNameOf(this.item !== null ? this.item.sellerId : '');
+  }
+
+  private timeLabel(): string {
+    const c = this.item !== null ? this.item.createdAt : '';
+    if (c.length === 0 || c === '刚刚') {
+      return '刚刚发布';
+    }
+    const t = Date.parse(c.replace(' ', 'T'));
+    if (isNaN(t)) {
+      return c + '发布';
+    }
+    const min = Math.floor((Date.now() - t) / 60000);
+    if (min < 1) {
+      return '刚刚发布';
+    }
+    if (min < 60) {
+      return min + '分钟前发布';
+    }
+    const h = Math.floor(min / 60);
+    if (h < 24) {
+      return h + '小时前发布';
+    }
+    return Math.floor(h / 24) + '天前发布';
+  }
+
+  @Builder
+  overlayBtn(icon: Resource, onTap: () => void) {
+    Stack() {
+      Column()
+        .width(34)
+        .height(34)
+        .borderRadius(17)
+        .backgroundColor('rgba(20,28,45,0.45)')
+      SymbolGlyph(icon)
+        .fontSize(16)
+        .fontColor([Color.White])
+        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+    }
+    .width(34)
+    .height(34)
+    .onClick(onTap)
+  }
+
+  build() {
+    NavDestination() {
+      Column() {
+        Scroll() {
+          Column({ space: 12 }) {
+            // 沉浸大图 + 浮层按钮
+            Stack({ alignContent: Alignment.TopStart }) {
+              if (this.item !== null && this.item.images.length > 0) {
+                Image(this.item.images[0])
+                  .width('100%')
+                  .height(300)
+                  .objectFit(ImageFit.Cover)
+              } else {
+                Column()
+                  .width('100%')
+                  .height(300)
+                  .backgroundColor(Theme.FILL)
+              }
+              Row() {
+                this.overlayBtn($r('sys.symbol.chevron_left'), () => {
+                  this.pathStack.pop();
+                })
+                Blank()
+                Stack() {
+                  Column()
+                    .width(34)
+                    .height(34)
+                    .borderRadius(17)
+                    .backgroundColor('rgba(20,28,45,0.45)')
+                  SymbolGlyph(this.fav ? $r('sys.symbol.heart_fill') : $r('sys.symbol.heart'))
+                    .fontSize(16)
+                    .fontColor([this.fav ? Theme.FAV_RED : Color.White])
+                    .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+                }
+                .width(34)
+                .height(34)
+                .onClick(() => {
+                  this.toggleFav();
+                })
+                this.overlayBtn($r('sys.symbol.share'), () => {
+                  promptAction.showToast({ message: '分享后续开发', duration: 1200 });
+                })
+              }
+              .width('100%')
+              .padding(12)
+            }
+            .width('100%')
+            .height(300)
+            .borderRadius(Theme.R_BANNER)
+            .clip(true)
+
+            if (this.item !== null) {
+              Column({ space: 10 }) {
+                Text('¥' + this.item.price)
+                  .fontSize(34)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(Theme.PRICE_RED)
+                Text(this.item.title)
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(Theme.TEXT_MAIN)
+                Row({ space: 8 }) {
+                  Chip({ label: this.item.condition })
+                  Chip({ label: this.item.category })
+                }
+                Divider().color(Theme.DIVIDER)
+                Row({ space: 10 }) {
+                  Stack() {
+                    Column().width(38).height(38).borderRadius(19).backgroundColor(Theme.PRIMARY_LIGHT)
+                    SymbolGlyph($r('sys.symbol.person_fill'))
+                      .fontSize(18)
+                      .fontColor([Theme.PRIMARY])
+                      .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+                  }.width(38).height(38)
+                  Column({ space: 2 }) {
+                    Text(this.sellerName())
+                      .fontSize(14)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(Theme.TEXT_MAIN)
+                    Text(this.timeLabel())
+                      .fontSize(11)
+                      .fontColor(Theme.TEXT_WEAK)
+                  }.alignItems(HorizontalAlign.Start)
+                  Blank()
+                  Text('+ 关注')
+                    .fontSize(12)
+                    .fontColor(Theme.PRIMARY)
+                    .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                    .borderRadius(14)
+                    .backgroundColor(Theme.PRIMARY_LIGHT)
+                }
+                .width('100%')
+
+                Text('商品描述')
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(Theme.TEXT_MAIN)
+                Text(this.item.description)
+                  .fontSize(14)
+                  .fontColor(Theme.TEXT_SUB)
+                  .lineHeight(22)
+                Row({ space: 6 }) {
+                  SymbolGlyph($r('sys.symbol.local_fill'))
+                    .fontSize(14)
+                    .fontColor([Theme.TEXT_WEAK])
+                    .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+                  Text(this.item.meetupLocation)
+                    .fontSize(12)
+                    .fontColor(Theme.TEXT_SUB)
+                }
+              }
+              .alignItems(HorizontalAlign.Start)
+              .width('100%')
+              .padding(16)
+              .backgroundColor(Theme.CARD)
+              .borderRadius(Theme.R_BANNER)
+            }
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, bottom: 16 })
+        }
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+
+        Row({ space: 10 }) {
+          Column() {
+            PillButton({ label: this.fav ? '已收藏' : '收藏', kind: 'outline', onTap: () => { this.toggleFav(); } })
+          }.width(110)
+          Column() {
+            PillButton({ label: '立即联系', kind: 'primary', onTap: () => {
+              promptAction.showToast({ message: '联系卖家后续开发', duration: 1200 });
+            } })
+          }.layoutWeight(1)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 10, bottom: 14 })
+        .backgroundColor(Theme.CARD)
+      }
+      .width('100%')
+      .height('100%')
+    }
+    .hideTitleBar(true)
+    .backgroundColor(Theme.BG)
+  }
+}

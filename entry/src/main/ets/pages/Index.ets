@@ -1,0 +1,272 @@
+import { promptAction } from '@kit.ArkUI';
+import { Theme } from '../common/Theme';
+import { Listing } from '../model/Listing';
+import { AppStore } from '../service/AppStore';
+import { ProductCard } from '../components/ProductCard';
+import { HomeTabBar } from '../components/HomeTabBar';
+import { DetailPage } from './DetailPage';
+import { PublishPage } from './PublishPage';
+
+interface EntryItem {
+  icon: Resource;
+  color: string;
+  tint: string;
+  title: string;
+  sub: string;
+}
+
+const ENTRIES: EntryItem[] = [
+  { icon: $r('sys.symbol.bag_fill'), color: Theme.ORANGE, tint: Theme.ORANGE_LIGHT, title: '闲置市场', sub: '出售闲置' },
+  { icon: $r('sys.symbol.magnifyingglass'), color: Theme.GREEN, tint: Theme.GREEN_LIGHT, title: '求购专区', sub: '发布需求' },
+  { icon: $r('sys.symbol.star_fill'), color: Theme.PRIMARY, tint: Theme.PRIMARY_LIGHT, title: '智能匹配', sub: '精准推荐' }
+];
+
+/**
+ * 首页 + 主导航容器 —— 视觉基准第 1 屏。
+ * 数据来自 AppStore（本地持久化）；详情/发布经 Navigation 压栈。
+ */
+@Entry
+@Component
+struct Index {
+  @State currentTab: number = 0;
+  @State searchText: string = '';
+  @State listings: Listing[] = [];
+  @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
+  pathStack: NavPathStack = new NavPathStack();
+
+  aboutToAppear(): void {
+    this.reload();
+  }
+
+  reload(): void {
+    this.listings = AppStore.get().listListings();
+  }
+
+  private todo(name: string): void {
+    promptAction.showToast({ message: `「${name}」页面后续开发`, duration: 1500 });
+  }
+
+  private openDetail(id: string): void {
+    AppStorage.setOrCreate('detailId', id);
+    this.pathStack.pushPath({ name: 'detail' });
+  }
+
+  @Builder
+  routeMap(name: string) {
+    if (name === 'detail') {
+      DetailPage({ pathStack: this.pathStack })
+    } else if (name === 'publish') {
+      PublishPage({ pathStack: this.pathStack })
+    }
+  }
+
+  @Builder
+  locationRow() {
+    Row({ space: 4 }) {
+      SymbolGlyph($r('sys.symbol.local_fill'))
+        .fontSize(16)
+        .fontColor([Theme.PRIMARY])
+        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+      Text('北京大学')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(Theme.TEXT_MAIN)
+      SymbolGlyph($r('sys.symbol.chevron_down'))
+        .fontSize(12)
+        .fontColor([Theme.TEXT_SUB])
+        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+    }
+    .width('100%')
+    .onClick(() => {
+      this.todo('校园信息');
+    })
+  }
+
+  @Builder
+  searchBar() {
+    Stack({ alignContent: Alignment.Start }) {
+      TextInput({ placeholder: '搜索商品或需求...', text: this.searchText })
+        .placeholderColor(Theme.TEXT_WEAK)
+        .placeholderFont({ size: 14 })
+        .fontSize(14)
+        .fontColor(Theme.TEXT_MAIN)
+        .caretColor(Theme.PRIMARY)
+        .backgroundColor(Color.Transparent)
+        .padding({ left: 42, right: 16 })
+        .height(40)
+        .width('100%')
+        .onChange((value: string) => {
+          this.searchText = value;
+        })
+      SymbolGlyph($r('sys.symbol.magnifyingglass'))
+        .fontSize(16)
+        .fontColor([Theme.TEXT_WEAK])
+        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+        .margin({ left: 16 })
+    }
+    .width('100%')
+    .height(40)
+    .backgroundColor(Theme.CARD)
+    .borderRadius(Theme.R_PILL)
+  }
+
+  @Builder
+  banner() {
+    Stack({ alignContent: Alignment.End }) {
+      Row() {
+        Column({ space: 6 }) {
+          Text('智能匹配')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(Color.White)
+          Text('让校园资源更高效')
+            .fontSize(13)
+            .fontColor('rgba(255,255,255,0.92)')
+        }
+        .alignItems(HorizontalAlign.Start)
+        .margin({ left: 16 })
+      }
+      .width('100%')
+      .height('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Image($r('app.media.banner_robot'))
+        .height(106)
+        .objectFit(ImageFit.Contain)
+        .margin({ right: 8 })
+    }
+    .width('100%')
+    .height(112)
+    .borderRadius(Theme.R_BANNER)
+    .clip(true)
+    .linearGradient({ angle: 90, colors: [[Theme.BANNER_FROM, 0], [Theme.BANNER_TO, 1]] })
+    .onClick(() => {
+      this.todo('智能匹配');
+    })
+  }
+
+  @Builder
+  entryCard(item: EntryItem) {
+    Column({ space: 6 }) {
+      Stack() {
+        Column()
+          .width(40)
+          .height(40)
+          .borderRadius(12)
+          .backgroundColor(item.tint)
+        SymbolGlyph(item.icon)
+          .fontSize(20)
+          .fontColor([item.color])
+          .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+      }
+      .width(40)
+      .height(40)
+
+      Text(item.title)
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(Theme.TEXT_MAIN)
+      Text(item.sub)
+        .fontSize(11)
+        .fontColor(Theme.TEXT_SUB)
+    }
+    .layoutWeight(1)
+    .padding({ top: 14, bottom: 12 })
+    .backgroundColor(Theme.CARD)
+    .borderRadius(14)
+    .shadow({ radius: 16, color: Theme.SHADOW_COLOR, offsetY: 4 })
+    .onClick(() => {
+      this.todo(item.title);
+    })
+  }
+
+  @Builder
+  sectionHeader() {
+    Row() {
+      Text('推荐商品')
+        .fontSize(18)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(Theme.TEXT_MAIN)
+      Blank()
+      Text('更多')
+        .fontSize(12)
+        .fontColor(Theme.TEXT_WEAK)
+      SymbolGlyph($r('sys.symbol.chevron_right'))
+        .fontSize(12)
+        .fontColor([Theme.TEXT_WEAK])
+        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+    }
+    .width('100%')
+    .onClick(() => {
+      this.todo('分类');
+    })
+  }
+
+  @Builder
+  homeContent() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Scroll() {
+        Column({ space: Theme.SECTION_GAP }) {
+          this.locationRow()
+          this.searchBar()
+          this.banner()
+
+          Row({ space: 10 }) {
+            ForEach(ENTRIES, (item: EntryItem) => {
+              this.entryCard(item)
+            }, (item: EntryItem) => item.title)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
+
+          this.sectionHeader()
+
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
+            ForEach(this.listings, (item: Listing) => {
+              Column() {
+                ProductCard({ item: item, onTap: () => { this.openDetail(item.id); } })
+              }
+              .width('48%')
+              .margin({ bottom: 10 })
+            }, (item: Listing) => item.id)
+          }
+          .width('100%')
+        }
+        .width('100%')
+        .padding({ left: Theme.PAGE_GAP, right: Theme.PAGE_GAP, top: 12, bottom: 96 })
+      }
+      .width('100%')
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
+
+      HomeTabBar({
+        current: this.currentTab,
+        onSelect: (index: number) => {
+          if (index === 0) {
+            this.currentTab = 0;
+          } else if (index === 2) {
+            this.pathStack.pushPath({ name: 'publish' });
+          } else {
+            this.todo(index === 1 ? '分类' : (index === 3 ? '消息' : '个人中心'));
+          }
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.BG)
+  }
+
+  build() {
+    Navigation(this.pathStack) {
+      this.homeContent()
+    }
+    .navDestination(this.routeMap)
+    .hideTitleBar(true)
+    .mode(NavigationMode.Stack)
+    .width('100%')
+    .height('100%')
+  }
+}
