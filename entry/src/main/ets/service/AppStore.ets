@@ -9,7 +9,7 @@ class PreferencesBackend implements StoreBackend {
 
   async init(context: Context): Promise<void> {
     this.pref = await preferences.getPreferences(context, 'campus_flow');
-    const keys: string[] = ['listings', 'favorites'];
+    const keys: string[] = ['listings', 'favorites', 'demands'];
     for (const k of keys) {
       const v = await this.pref.get(k, '');
       if (typeof v === 'string' && v.length > 0) {

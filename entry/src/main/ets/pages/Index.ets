@@ -7,6 +7,8 @@ import { ProductCard } from '../components/ProductCard';
 import { HomeTabBar } from '../components/HomeTabBar';
 import { DetailPage } from './DetailPage';
 import { PublishPage } from './PublishPage';
+import { WantPage } from './WantPage';
+import { MatchPage } from './MatchPage';
 
 interface EntryItem {
   icon: Resource;
@@ -58,6 +60,10 @@ struct Index {
       DetailPage({ pathStack: this.pathStack })
     } else if (name === 'publish') {
       PublishPage({ pathStack: this.pathStack })
+    } else if (name === 'want') {
+      WantPage({ pathStack: this.pathStack })
+    } else if (name === 'match') {
+      MatchPage({ pathStack: this.pathStack })
     }
   }
 
@@ -142,7 +148,7 @@ struct Index {
     .clip(true)
     .linearGradient({ angle: 90, colors: [[Theme.BANNER_FROM, 0], [Theme.BANNER_TO, 1]] })
     .onClick(() => {
-      this.todo('智能匹配');
+      this.pathStack.pushPath({ name: 'match' });
     })
   }
 
@@ -179,8 +185,10 @@ struct Index {
     .onClick(() => {
       if (item.title === '闲置市场') {
         this.currentTab = 1;
+      } else if (item.title === '求购专区') {
+        this.pathStack.pushPath({ name: 'want' });
       } else {
-        this.todo(item.title);
+        this.pathStack.pushPath({ name: 'match' });
       }
     })
   }

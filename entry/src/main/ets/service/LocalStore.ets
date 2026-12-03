@@ -1,4 +1,5 @@
 import { Listing } from '../model/Listing';
+import { Demand } from '../model/Demand';
 
 /**
  * 存储后端接缝：应用用 Preferences 实现，测试用内存实现。
@@ -24,17 +25,20 @@ export class MemoryBackend implements StoreBackend {
 
 const KEY_LISTINGS = 'listings';
 const KEY_FAVORITES = 'favorites';
+const KEY_DEMANDS = 'demands';
 
 export class LocalStore {
   private backend: StoreBackend;
   private listings: Listing[] = [];
   private favorites: string[] = [];
+  private demands: Demand[] = [];
 
   constructor(backend: StoreBackend) {
     this.backend = backend;
     this.listings = this.loadList(KEY_LISTINGS);
     const rawFav = this.backend.read(KEY_FAVORITES);
     this.favorites = this.parseArray<string>(rawFav);
+    this.demands = this.parseArray<Demand>(this.backend.read(KEY_DEMANDS));
   }
 
   /** 容错解析：本地数据损坏时回退空数组，避免启动崩溃。 */
@@ -88,5 +92,22 @@ export class LocalStore {
       this.favorites.push(id);
     }
     this.backend.write(KEY_FAVORITES, JSON.stringify(this.favorites));
+  }
+
+  addDemand(demand: Demand): void {
+    this.demands.push(demand);
+    this.backend.write(KEY_DEMANDS, JSON.stringify(this.demands));
+  }
+
+  listDemands(): Demand[] {
+    return this.demands.slice();
+  }
+
+  /** 最近一条求购需求：匹配页默认入口；无需求返回 null。 */
+  lastDemand(): Demand | null {
+    if (this.demands.length === 0) {
+      return null;
+    }
+    return this.demands[this.demands.length - 1];
   }
 }

@@ -5,6 +5,8 @@ export interface Demand {
   category: string;
   /** null 或 <=0 表示未设预算，不作要求 */
   budget: number | null;
+  /** 预算下限（求购页预算范围 min）；0 或未填表示无下限要求 */
+  budgetMin?: number;
   condition: string;
   campus: string;
 }

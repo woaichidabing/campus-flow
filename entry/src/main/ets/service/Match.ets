@@ -104,6 +104,10 @@ export function match(demand: Demand, listings: Listing[], weights: Weights = DE
     if (budgetValid(demand.budget) && item.price > (demand.budget as number)) {
       continue;
     }
+    const min = demand.budgetMin === undefined ? 0 : demand.budgetMin;
+    if (min > 0 && item.price < min) {
+      continue;
+    }
 
     const reasons: string[] = [];
     reasons.push('商品类别一致（' + item.category + '）');

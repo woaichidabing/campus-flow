@@ -78,4 +78,10 @@ ok(match(d, [worse])[0].score < match(d, [laptop])[0].score, 'condition gap lowe
 // 空列表安全
 ok(match(d, []).length === 0, 'empty listings');
 
+// 预算下限（求购页预算范围 min）：低于下限硬排除，未设下限不影响
+const withMin: Demand = { id: 'D', text: '想买笔记本电脑', category: '电子产品', budget: 2000, budgetMin: 1000, condition: '9成新', campus: '东校区' };
+ok(match(withMin, [item('M', '笔记本', '电子产品', 500, '95新', '东校区', '在售', '2026-11-30 09:00')]).length === 0, 'below min excluded');
+ok(match(withMin, [laptop]).length === 1, 'above min kept');
+ok(match(d, [item('M', '笔记本', '电子产品', 500, '95新', '东校区', '在售', '2026-11-30 09:00')]).length === 1, 'no min keeps cheap');
+
 console.log('MATCH TESTS PASSED · ' + n + ' assertions');

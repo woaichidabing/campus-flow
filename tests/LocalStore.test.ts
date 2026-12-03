@@ -53,4 +53,16 @@ ok(s2.listListings().length === 1, '重启后商品应保留');
 ok(s2.getListing('L200')!.price === 88, '重启后字段应完整');
 ok(s2.isFavorite('L200') === true, '重启后收藏状态应保留');
 
+// 切片C：求购需求持久化（发布求购 → 匹配页/后续求购 tab 复用）
+import { Demand } from '../entry/src/main/ets/model/Demand';
+const db = new MemoryBackend();
+const ds1 = new LocalStore(db);
+ok(ds1.lastDemand() === null, 'empty demands -> null');
+const dm: Demand = { id: 'D1', text: '想买台灯', category: '生活用品', budget: 100, condition: '', campus: '北京大学' };
+ds1.addDemand(dm);
+ok(ds1.listDemands().length === 1, 'demand added');
+ok(ds1.lastDemand()!.id === 'D1', 'lastDemand returns newest');
+const ds2 = new LocalStore(db);
+ok(ds2.listDemands().length === 1 && ds2.lastDemand()!.budget === 100, 'demands survive restart');
+
 console.log(`ALL TESTS PASSED · ${checks} assertions`);
