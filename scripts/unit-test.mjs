@@ -15,9 +15,12 @@ const files = [
   ['entry/src/main/ets/model/Listing.ets', 'model/Listing.js'],
   ['entry/src/main/ets/service/LocalStore.ets', 'service/LocalStore.js'],
   ['entry/src/main/ets/service/Query.ets', 'service/Query.js'],
+  ['entry/src/main/ets/service/Match.ets', 'service/Match.js'],
+  ['entry/src/main/ets/model/Demand.ets', 'model/Demand.js'],
   ['entry/src/main/ets/data/Categories.ets', 'data/Categories.js'],
   ['tests/LocalStore.test.ts', 'tests/LocalStore.test.js'],
-  ['tests/Query.test.ts', 'tests/Query.test.js']
+  ['tests/Query.test.ts', 'tests/Query.test.js'],
+  ['tests/Match.test.ts', 'tests/Match.test.js']
 ];
 
 for (const [src, dest] of files) {
@@ -26,6 +29,8 @@ for (const [src, dest] of files) {
     code = code
       .replace('../entry/src/main/ets/service/LocalStore', '../service/LocalStore')
       .replace('../entry/src/main/ets/service/Query', '../service/Query')
+      .replace('../entry/src/main/ets/service/Match', '../service/Match')
+      .replace('../entry/src/main/ets/model/Demand', '../model/Demand')
       .replace('../entry/src/main/ets/model/Listing', '../model/Listing');
   }
   const js = ts.transpileModule(code, {
@@ -38,3 +43,4 @@ for (const [src, dest] of files) {
 
 require(path.join(out, 'tests/LocalStore.test.js'));
 require(path.join(out, 'tests/Query.test.js'));
+require(path.join(out, 'tests/Match.test.js'));
