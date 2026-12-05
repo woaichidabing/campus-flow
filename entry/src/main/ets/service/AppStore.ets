@@ -67,4 +67,10 @@ export class AppStore {
     const cur = AppStorage.get<number>('dataVersion') ?? 0;
     AppStorage.setOrCreate('dataVersion', cur + 1);
   }
+
+  /** 收藏变更后通知收藏页刷新（收藏页用 @StorageProp('favVersion') 监听）。 */
+  static bumpFav(): void {
+    const cur = AppStorage.get<number>('favVersion') ?? 0;
+    AppStorage.setOrCreate('favVersion', cur + 1);
+  }
 }

@@ -28,6 +28,7 @@ export struct DetailPage {
     const next = !AppStore.get().isFavorite(this.item.id);
     AppStore.get().toggleFavorite(this.item.id);
     AppStorage.setOrCreate('detailFav', next);
+    AppStore.bumpFav();
     promptAction.showToast({ message: next ? '已收藏' : '已取消收藏', duration: 1200 });
   }
 

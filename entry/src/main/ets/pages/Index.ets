@@ -9,6 +9,7 @@ import { DetailPage } from './DetailPage';
 import { PublishPage } from './PublishPage';
 import { WantPage } from './WantPage';
 import { MatchPage } from './MatchPage';
+import { FavoritesPage } from './FavoritesPage';
 
 interface EntryItem {
   icon: Resource;
@@ -64,29 +65,46 @@ struct Index {
       WantPage({ pathStack: this.pathStack })
     } else if (name === 'match') {
       MatchPage({ pathStack: this.pathStack })
+    } else if (name === 'favorites') {
+      FavoritesPage({ pathStack: this.pathStack })
     }
   }
 
   @Builder
   locationRow() {
-    Row({ space: 4 }) {
-      SymbolGlyph($r('sys.symbol.local_fill'))
-        .fontSize(16)
-        .fontColor([Theme.PRIMARY])
+    Row() {
+      Row({ space: 4 }) {
+        SymbolGlyph($r('sys.symbol.local_fill'))
+          .fontSize(16)
+          .fontColor([Theme.PRIMARY])
+          .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+        Text('北京大学')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(Theme.TEXT_MAIN)
+        SymbolGlyph($r('sys.symbol.chevron_down'))
+          .fontSize(12)
+          .fontColor([Theme.TEXT_SUB])
+          .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+      }
+      .onClick(() => {
+        this.todo('校园信息');
+      })
+
+      Blank()
+
+      // 收藏页入口：个人中心未建前暂挂首页顶栏右侧
+      SymbolGlyph($r('sys.symbol.heart'))
+        .fontSize(20)
+        .fontColor([Theme.TEXT_MAIN])
         .renderingStrategy(SymbolRenderingStrategy.SINGLE)
-      Text('北京大学')
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(Theme.TEXT_MAIN)
-      SymbolGlyph($r('sys.symbol.chevron_down'))
-        .fontSize(12)
-        .fontColor([Theme.TEXT_SUB])
-        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+        .width(32)
+        .height(32)
+        .onClick(() => {
+          this.pathStack.pushPath({ name: 'favorites' });
+        })
     }
     .width('100%')
-    .onClick(() => {
-      this.todo('校园信息');
-    })
   }
 
   @Builder

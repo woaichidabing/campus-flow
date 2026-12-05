@@ -84,6 +84,11 @@ export class LocalStore {
     return this.favorites.includes(id);
   }
 
+  /** 收藏 id 列表（按收藏先后），供收藏页排序。 */
+  listFavoriteIds(): string[] {
+    return this.favorites.slice();
+  }
+
   toggleFavorite(id: string): void {
     const idx = this.favorites.indexOf(id);
     if (idx >= 0) {

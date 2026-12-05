@@ -1,4 +1,4 @@
-import { filterByCategory } from '../entry/src/main/ets/service/Query';
+import { filterByCategory, pickFavorites, PAGE_SIZE } from '../entry/src/main/ets/service/Query';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 
 function item(id: string, category: string): Listing {
@@ -45,5 +45,14 @@ ok(filterByCategory(list, '学习用品').length === 0, 'no match returns empty'
 ok(list.length === 4, 'input not mutated');
 // 空列表安全
 ok(filterByCategory([], '电子产品').length === 0, 'empty input safe');
+
+// 收藏列表：按收藏先后倒序（最近收藏在前），跳过已不存在的 id
+ok(pickFavorites(list, ['C', 'A']).map((x: Listing) => x.id).join(',') === 'A,C', 'favorites newest first');
+ok(pickFavorites(list, ['A', 'Z']).map((x: Listing) => x.id).join(',') === 'A', 'unknown id skipped');
+ok(pickFavorites(list, []).length === 0, 'no favorites -> empty');
+ok(pickFavorites([], ['A']).length === 0, 'empty listings safe');
+ok(pickFavorites(list, ['A']).length === 1, 'input not mutated');
+// 分页常量：收藏页每页条数
+ok(PAGE_SIZE === 5, 'page size 5');
 
 console.log('QUERY TESTS PASSED · ' + n + ' assertions');

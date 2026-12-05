@@ -21,6 +21,8 @@ export class Theme {
   // 语义色
   static readonly PRICE_RED: string = '#E23A2E';
   static readonly FAV_RED: string = '#F0334A';
+  // 收藏页底部「更多 >」（取自参考图第 6 屏实测色，与首页灰色「更多」不同）
+  static readonly MORE_TEXT: string = '#7E6757';
   // 首页三入口图标色（橙/绿/蓝）
   static readonly ORANGE: string = '#F59E0B';
   static readonly ORANGE_LIGHT: string = '#FFF3E6';
