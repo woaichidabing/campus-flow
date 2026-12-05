@@ -10,6 +10,7 @@ import { PublishPage } from './PublishPage';
 import { WantPage } from './WantPage';
 import { MatchPage } from './MatchPage';
 import { FavoritesPage } from './FavoritesPage';
+import { ProfilePage } from './ProfilePage';
 
 interface EntryItem {
   icon: Resource;
@@ -90,19 +91,6 @@ struct Index {
       .onClick(() => {
         this.todo('校园信息');
       })
-
-      Blank()
-
-      // 收藏页入口：个人中心未建前暂挂首页顶栏右侧
-      SymbolGlyph($r('sys.symbol.heart'))
-        .fontSize(20)
-        .fontColor([Theme.TEXT_MAIN])
-        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
-        .width(32)
-        .height(32)
-        .onClick(() => {
-          this.pathStack.pushPath({ name: 'favorites' });
-        })
     }
     .width('100%')
   }
@@ -278,11 +266,16 @@ struct Index {
       Stack({ alignContent: Alignment.Bottom }) {
         if (this.currentTab === 0) {
           this.homeScroll()
-        } else {
+        } else if (this.currentTab === 1) {
           CategoryTab({
             listings: this.listings,
             onOpen: (id: string) => { this.openDetail(id); },
             onPublish: () => { this.pathStack.pushPath({ name: 'publish' }); }
+          })
+        } else {
+          ProfilePage({
+            pathStack: this.pathStack,
+            onBack: () => { this.currentTab = 0; }
           })
         }
         HomeTabBar({
@@ -294,8 +287,10 @@ struct Index {
               this.currentTab = 1;
             } else if (index === 2) {
               this.pathStack.pushPath({ name: 'publish' });
+            } else if (index === 4) {
+              this.currentTab = 4;
             } else {
-              this.todo(index === 3 ? '消息' : '个人中心');
+              this.todo('消息');
             }
           }
         })

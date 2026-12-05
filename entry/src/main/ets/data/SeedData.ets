@@ -2,13 +2,15 @@ import { Listing } from '../model/Listing';
 
 /** 当前登录用户与发布默认值（第一闭环无登录体系，集中常量避免散落字面量）。 */
 export const CURRENT_USER_ID = 'U001';
+export const CURRENT_USER_NAME = '校园小达人';
+export const CURRENT_USER_STUDENT_ID = '2024001234';
 export const DEFAULT_CAMPUS = '北京大学';
 export const DEFAULT_MEETUP = '图书馆门口';
 
 /** 卖家昵称映射：数据层知识，页面只调用不内置。 */
 export function sellerNameOf(id: string): string {
-  if (id === 'U001') {
-    return '清风徐来';
+  if (id === CURRENT_USER_ID) {
+    return CURRENT_USER_NAME;
   }
   if (id === 'U002') {
     return '耳机发烧友';

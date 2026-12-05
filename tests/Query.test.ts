@@ -1,4 +1,4 @@
-import { filterByCategory, pickFavorites, PAGE_SIZE } from '../entry/src/main/ets/service/Query';
+import { filterByCategory, pickFavorites, profileStats, PAGE_SIZE } from '../entry/src/main/ets/service/Query';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 
 function item(id: string, category: string): Listing {
@@ -54,5 +54,30 @@ ok(pickFavorites([], ['A']).length === 0, 'empty listings safe');
 ok(pickFavorites(list, ['A']).length === 1, 'input not mutated');
 // 分页常量：收藏页每页条数
 ok(PAGE_SIZE === 5, 'page size 5');
+
+// 个人中心统计：发布=本人商品数，收藏=仍存在的收藏数（与收藏页列表一致），交易=透传
+function itemOf(id: string, category: string, sellerId: string): Listing {
+  const it = item(id, category);
+  it.sellerId = sellerId;
+  return it;
+}
+const mine: Listing[] = [
+  itemOf('A', '电子产品', 'U001'),
+  itemOf('B', '生活用品', 'U002'),
+  itemOf('C', '电子产品', 'U001')
+];
+const s1 = profileStats(mine, ['C', 'A'], 'U001', 0);
+ok(s1.publish === 2, 'publish counts own listings only');
+ok(s1.favorite === 2, 'favorite counts existing favorites');
+ok(s1.trade === 0, 'trade passthrough zero');
+const s2 = profileStats(mine, ['A', 'Z'], 'U001', 3);
+ok(s2.favorite === 1, 'favorite skips missing id');
+ok(s2.trade === 3, 'trade passthrough value');
+const s3 = profileStats(mine, [], 'U002', 0);
+ok(s3.publish === 1, 'publish counts other seller');
+ok(s3.favorite === 0, 'no favorites -> zero');
+const s4 = profileStats([], [], 'U001', 0);
+ok(s4.publish === 0 && s4.favorite === 0 && s4.trade === 0, 'empty safe');
+ok(mine.length === 3, 'input not mutated');
 
 console.log('QUERY TESTS PASSED · ' + n + ' assertions');

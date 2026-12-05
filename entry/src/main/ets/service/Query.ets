@@ -27,3 +27,28 @@ export function pickFavorites(list: Listing[], favIds: string[]): Listing[] {
   }
   return out;
 }
+
+/** 个人中心三列统计。 */
+export interface ProfileStats {
+  publish: number;
+  favorite: number;
+  trade: number;
+}
+
+/**
+ * 个人中心统计纯函数：发布=本人商品数；收藏=仍存在的收藏数（与收藏页列表口径一致）；
+ * 交易=透传（当前无交易模型，恒传 0）。
+ */
+export function profileStats(list: Listing[], favIds: string[], userId: string, tradeCount: number): ProfileStats {
+  let publish = 0;
+  for (const x of list) {
+    if (x.sellerId === userId) {
+      publish++;
+    }
+  }
+  return {
+    publish: publish,
+    favorite: pickFavorites(list, favIds).length,
+    trade: tradeCount
+  };
+}
