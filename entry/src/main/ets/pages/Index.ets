@@ -12,6 +12,8 @@ import { MatchPage } from './MatchPage';
 import { FavoritesPage } from './FavoritesPage';
 import { ProfilePage } from './ProfilePage';
 import { TradePage } from './TradePage';
+import { CampusPage } from './CampusPage';
+import { DEFAULT_CAMPUS } from '../data/Campus';
 
 interface EntryItem {
   icon: Resource;
@@ -37,12 +39,15 @@ struct Index {
   @State currentTab: number = 0;
   @State searchText: string = '';
   @State listings: Listing[] = [];
+  @State campusName: string = DEFAULT_CAMPUS;
   @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
   @StorageProp('jumpHomeTick') @Watch('onJumpHome') jumpHomeTick: number = 0;
+  @StorageProp('campusVersion') @Watch('reloadCampus') campusVersion: number = 0;
   pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.reload();
+    this.reloadCampus();
   }
 
   onJumpHome(): void {
@@ -51,6 +56,12 @@ struct Index {
 
   reload(): void {
     this.listings = AppStore.get().listListings();
+  }
+
+  /** 定位行校名：校园信息页切换校区后同步刷新。 */
+  reloadCampus(): void {
+    const saved = AppStore.get().getCampus();
+    this.campusName = saved.length > 0 ? saved : DEFAULT_CAMPUS;
   }
 
   private todo(name: string): void {
@@ -76,6 +87,8 @@ struct Index {
       FavoritesPage({ pathStack: this.pathStack })
     } else if (name === 'trade') {
       TradePage({ pathStack: this.pathStack })
+    } else if (name === 'campus') {
+      CampusPage({ pathStack: this.pathStack })
     }
   }
 
@@ -87,7 +100,7 @@ struct Index {
           .fontSize(16)
           .fontColor([Theme.PRIMARY])
           .renderingStrategy(SymbolRenderingStrategy.SINGLE)
-        Text('北京大学')
+        Text(this.campusName)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor(Theme.TEXT_MAIN)
@@ -97,7 +110,7 @@ struct Index {
           .renderingStrategy(SymbolRenderingStrategy.SINGLE)
       }
       .onClick(() => {
-        this.todo('校园信息');
+        this.pathStack.pushPath({ name: 'campus' });
       })
     }
     .width('100%')
