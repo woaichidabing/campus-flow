@@ -38,7 +38,7 @@ export struct ProfilePage {
       AppStore.get().listListings(),
       AppStore.get().listFavoriteIds(),
       CURRENT_USER_ID,
-      0
+      AppStore.get().listTrades().length
     );
     this.publish = s.publish;
     this.favorite = s.favorite;
@@ -100,7 +100,7 @@ export struct ProfilePage {
     .layoutWeight(1)
     .padding({ top: 10, bottom: 10 })
     .onClick(() => {
-      this.todo('交易管理');
+      this.pathStack.pushPath({ name: 'trade' });
     })
   }
 
