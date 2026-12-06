@@ -1,5 +1,5 @@
 import {
-  filterByCategory, pickFavorites, profileStats, filterTrades, ownListings, PAGE_SIZE
+  filterByCategory, pickFavorites, profileStats, filterTrades, ownListings, searchListings, PAGE_SIZE
 } from '../entry/src/main/ets/service/Query';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 import { Trade } from '../entry/src/main/ets/model/Trade';
@@ -113,5 +113,29 @@ ok(ownListings(pub, 'U002').length === 1, 'only own seller');
 ok(ownListings(pub, 'U999').length === 0, 'no own listings -> empty');
 ok(ownListings([], 'U001').length === 0, 'empty listings safe');
 ok(pub.length === 3, 'own listings input not mutated');
+
+// 首页搜索：匹配标题/描述/品类，忽略大小写与首尾空格；空关键词返回全量副本
+function searchable(id: string, title: string, category: string, description: string): Listing {
+  const it = item(id, category);
+  it.title = title;
+  it.description = description;
+  return it;
+}
+const shop: Listing[] = [
+  searchable('L1', '联想笔记本', '电子产品', '使用不到一年，成色很好'),
+  searchable('L2', '索尼耳机', '电子产品', '降噪很好'),
+  searchable('L3', '台灯 学习用', '生活用品', '宿舍用')
+];
+ok(searchListings(shop, '').length === 3, 'empty keyword returns all');
+ok(searchListings(shop, '   ').length === 3, 'blank keyword returns all');
+ok(searchListings(shop, '耳机').map((x: Listing) => x.id).join(',') === 'L2', 'match title');
+ok(searchListings(shop, '降噪').map((x: Listing) => x.id).join(',') === 'L2', 'match description');
+ok(searchListings(shop, '生活用品').map((x: Listing) => x.id).join(',') === 'L3', 'match category');
+ok(searchListings(shop, '  笔记本 ').map((x: Listing) => x.id).join(',') === 'L1', 'trims keyword');
+ok(searchListings(shop, 'SONY').length === 0, 'no match returns empty');
+ok(searchListings(shop, '联想').length === 1 && shop.length === 3, 'search input not mutated');
+ok(searchListings([], '耳机').length === 0, 'empty shop safe');
+const en: Listing[] = [searchable('L9', 'MacBook Pro', '电子产品', '')];
+ok(searchListings(en, 'macbook').length === 1, 'case insensitive');
 
 console.log('QUERY TESTS PASSED · ' + n + ' assertions');

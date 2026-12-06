@@ -2,6 +2,7 @@ import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
+import { searchListings } from '../service/Query';
 import { CategoryTab } from '../components/CategoryTab';
 import { ProductCard } from '../components/ProductCard';
 import { HomeTabBar } from '../components/HomeTabBar';
@@ -41,6 +42,8 @@ struct Index {
   @State currentTab: number = 0;
   @State searchText: string = '';
   @State listings: Listing[] = [];
+  /** 当前展示的商品：全量或按搜索词过滤后的结果 */
+  @State shown: Listing[] = [];
   @State campusName: string = DEFAULT_CAMPUS;
   @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
   @StorageProp('jumpHomeTick') @Watch('onJumpHome') jumpHomeTick: number = 0;
@@ -58,6 +61,22 @@ struct Index {
 
   reload(): void {
     this.listings = AppStore.get().listListings();
+    this.applySearch();
+  }
+
+  /** 按当前搜索词过滤商品区（空关键词 = 全量）。 */
+  private applySearch(): void {
+    this.shown = searchListings(this.listings, this.searchText);
+  }
+
+  /** 是否处于搜索态（关键词去空格后非空）。 */
+  private hasKeyword(): boolean {
+    return this.searchText.trim().length > 0;
+  }
+
+  private clearSearch(): void {
+    this.searchText = '';
+    this.applySearch();
   }
 
   /** 定位行校名：校园信息页切换校区后同步刷新。 */
@@ -137,6 +156,7 @@ struct Index {
         .width('100%')
         .onChange((value: string) => {
           this.searchText = value;
+          this.applySearch();
         })
       SymbolGlyph($r('sys.symbol.magnifyingglass'))
         .fontSize(16)
@@ -229,23 +249,70 @@ struct Index {
   @Builder
   sectionHeader() {
     Row() {
-      Text('推荐商品')
+      Text(this.hasKeyword() ? '搜索结果' : '推荐商品')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
         .fontColor(Theme.TEXT_MAIN)
       Blank()
-      Text('更多')
-        .fontSize(12)
-        .fontColor(Theme.TEXT_WEAK)
-      SymbolGlyph($r('sys.symbol.chevron_right'))
-        .fontSize(12)
-        .fontColor([Theme.TEXT_WEAK])
-        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+      if (this.hasKeyword()) {
+        Text('清空')
+          .fontSize(12)
+          .fontColor(Theme.TEXT_WEAK)
+      } else {
+        Text('更多')
+          .fontSize(12)
+          .fontColor(Theme.TEXT_WEAK)
+        SymbolGlyph($r('sys.symbol.chevron_right'))
+          .fontSize(12)
+          .fontColor([Theme.TEXT_WEAK])
+          .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+      }
     }
     .width('100%')
     .onClick(() => {
-      this.currentTab = 1;
+      if (this.hasKeyword()) {
+        this.clearSearch();
+      } else {
+        this.currentTab = 1;
+      }
     })
+  }
+
+  /** 搜索无结果空态：告知范围仅商品，并给出一步清空。 */
+  @Builder
+  searchEmptyBlock() {
+    Column({ space: 10 }) {
+      SymbolGlyph($r('sys.symbol.magnifyingglass'))
+        .fontSize(36)
+        .fontColor([Theme.TEXT_WEAK])
+        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+      Text('没有找到「' + this.searchText.trim() + '」相关的商品')
+        .fontSize(15)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(Theme.TEXT_MAIN)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .textAlign(TextAlign.Center)
+      Text('换个关键词试试，或清空搜索看全部')
+        .fontSize(12)
+        .fontColor(Theme.TEXT_SUB)
+      Column() {
+        Text('清空搜索')
+          .fontSize(14)
+          .fontColor(Theme.PRIMARY)
+      }
+      .width(180)
+      .height(40)
+      .margin({ top: 6 })
+      .borderRadius(Theme.R_PILL)
+      .backgroundColor(Theme.PRIMARY_LIGHT)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => {
+        this.clearSearch();
+      })
+    }
+    .width('100%')
+    .padding({ top: 32, bottom: 32 })
   }
 
   @Builder
@@ -266,16 +333,20 @@ struct Index {
 
           this.sectionHeader()
 
-          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
-            ForEach(this.listings, (item: Listing) => {
-              Column() {
-                ProductCard({ item: item, onTap: () => { this.openDetail(item.id); } })
-              }
-              .width('48%')
-              .margin({ bottom: 10 })
-            }, (item: Listing) => item.id)
+          if (this.hasKeyword() && this.shown.length === 0) {
+            this.searchEmptyBlock()
+          } else {
+            Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
+              ForEach(this.shown, (item: Listing) => {
+                Column() {
+                  ProductCard({ item: item, onTap: () => { this.openDetail(item.id); } })
+                }
+                .width('48%')
+                .margin({ bottom: 10 })
+              }, (item: Listing) => item.id)
+            }
+            .width('100%')
           }
-          .width('100%')
         }
         .width('100%')
         .padding({ left: Theme.PAGE_GAP, right: Theme.PAGE_GAP, top: 12, bottom: 96 })

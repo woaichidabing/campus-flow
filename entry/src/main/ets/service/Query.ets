@@ -72,3 +72,16 @@ export function ownListings(list: Listing[], userId: string): Listing[] {
   }
   return out;
 }
+
+/** 首页搜索：关键词匹配标题/描述/品类，忽略大小写与首尾空格；空关键词返回全量副本。 */
+export function searchListings(list: Listing[], keyword: string): Listing[] {
+  const key = keyword.trim().toLowerCase();
+  if (key.length === 0) {
+    return list.slice();
+  }
+  return list.filter((x: Listing) => {
+    return x.title.toLowerCase().indexOf(key) >= 0
+      || x.description.toLowerCase().indexOf(key) >= 0
+      || x.category.toLowerCase().indexOf(key) >= 0;
+  });
+}
