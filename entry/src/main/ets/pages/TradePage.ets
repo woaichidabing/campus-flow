@@ -4,6 +4,8 @@ import { Trade, TradeStep, TRADE_ALL, TRADE_ONGOING, TRADE_DONE, STEP_CURRENT } 
 import { AppStore } from '../service/AppStore';
 import { filterTrades } from '../service/Query';
 import { bookTrade, completeTrade, formatTradeTime, newestFirst } from '../service/TradeFlow';
+import { buildMessage } from '../service/MessageFlow';
+import { MSG_BOOKED, MSG_DONE } from '../model/Message';
 import { seedImagesOf } from '../data/SeedData';
 import { NavBar } from '../components/NavBar';
 import { TimelineItem } from '../components/TimelineItem';
@@ -59,6 +61,7 @@ export struct TradePage {
     }
     const next = bookTrade(t, text);
     AppStore.get().updateTrade(next);
+    this.pushMessage(MSG_BOOKED, next, text, formatTradeTime(new Date()));
     AppStore.bumpTrade();
     this.activeId = '';
     this.bookText = '';
@@ -67,12 +70,24 @@ export struct TradePage {
   }
 
   private finish(t: Trade): void {
-    const next = completeTrade(t, formatTradeTime(new Date()));
+    const now = formatTradeTime(new Date());
+    const next = completeTrade(t, now);
     AppStore.get().updateTrade(next);
+    // 消息时间复用时间线完成时间，避免两次取时间跨分钟不一致
+    this.pushMessage(MSG_DONE, next, '', now);
     AppStore.bumpTrade();
     this.activeId = '';
     this.reload();
     promptAction.showToast({ message: '交易已完成', duration: 1200 });
+  }
+
+  /** 交易动态消息：预约与完成各生成一条未读消息；nowText 由调用方传入，与时间线保持同一时刻。 */
+  private pushMessage(kind: string, trade: Trade, appointment: string, nowText: string): void {
+    const msg = buildMessage(kind, trade, AppStore.nextMessageId(), nowText, appointment);
+    if (msg !== null) {
+      AppStore.get().addMessage(msg);
+      AppStore.bumpMsg();
+    }
   }
 
   // 无参 builder 读 this.tab：带值参数的 @Builder 不随 @State 刷新

@@ -3,6 +3,8 @@ import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
 import { createTrade, hasOngoingTrade, formatTradeTime } from '../service/TradeFlow';
+import { buildMessage } from '../service/MessageFlow';
+import { MSG_CREATED } from '../model/Message';
 import { sellerNameOf, CURRENT_USER_ID } from '../data/SeedData';
 import { Chip } from '../components/Chip';
 import { PillButton } from '../components/PillButton';
@@ -53,9 +55,16 @@ export struct DetailPage {
       this.pathStack.pushPath({ name: 'trade' });
       return;
     }
-    const trade = createTrade(item, 'T' + Date.now().toString(), formatTradeTime(new Date()));
+    const now = formatTradeTime(new Date());
+    const trade = createTrade(item, 'T' + Date.now().toString(), now);
     store.addTrade(trade);
+    // 交易动态消息：发起即通知，未读角标 +1
+    const msg = buildMessage(MSG_CREATED, trade, AppStore.nextMessageId(), now, '');
+    if (msg !== null) {
+      store.addMessage(msg);
+    }
     AppStore.bumpTrade();
+    AppStore.bumpMsg();
     promptAction.showToast({ message: '已发起交易', duration: 1500 });
     this.pathStack.pushPath({ name: 'trade' });
   }
