@@ -28,6 +28,8 @@ const KEY_LISTINGS = 'listings';
 const KEY_FAVORITES = 'favorites';
 const KEY_DEMANDS = 'demands';
 const KEY_TRADES = 'trades';
+const KEY_CAMPUS = 'campus';
+const KEY_MEETUP_SPOT = 'meetupSpot';
 
 export class LocalStore {
   private backend: StoreBackend;
@@ -139,5 +141,33 @@ export class LocalStore {
       }
     }
     return false;
+  }
+
+  /** 读取字符串键；未设置返回空串。 */
+  private readText(key: string): string {
+    const raw = this.backend.read(key);
+    return raw === null ? '' : raw;
+  }
+
+  private writeText(key: string, value: string): void {
+    this.backend.write(key, value);
+  }
+
+  /** 当前校区；未设置返回空串，由调用方回落到默认校区。 */
+  getCampus(): string {
+    return this.readText(KEY_CAMPUS);
+  }
+
+  setCampus(name: string): void {
+    this.writeText(KEY_CAMPUS, name);
+  }
+
+  /** 常用面交地点；未选过返回空串。 */
+  getMeetupSpot(): string {
+    return this.readText(KEY_MEETUP_SPOT);
+  }
+
+  setMeetupSpot(name: string): void {
+    this.writeText(KEY_MEETUP_SPOT, name);
   }
 }

@@ -83,4 +83,24 @@ ok(ts1.listTrades().length === 1, 'unknown update does not insert');
 const ts2 = new LocalStore(tb);
 ok(ts2.listTrades()[0].status === '已完成', 'trade update survives restart');
 
+// 切片E：当前校区可读可写，且重启后保留（首页定位行与校园信息页共用）
+const cb = new MemoryBackend();
+const cs1 = new LocalStore(cb);
+ok(cs1.getCampus() === '', '未设置校区时返回空串');
+cs1.setCampus('清华大学');
+ok(cs1.getCampus() === '清华大学', '设置后立即可读');
+const cs2 = new LocalStore(cb);
+ok(cs2.getCampus() === '清华大学', '校区重启后保留');
+cs1.setCampus('');
+ok(cs2.getCampus() === '', '同一后端读取的是最新值');
+
+// 切片F：常用面交地点（校园信息页点选后落库，交易页预约面交时预填）
+const sb = new MemoryBackend();
+const ss1 = new LocalStore(sb);
+ok(ss1.getMeetupSpot() === '', '未选地点时返回空串');
+ss1.setMeetupSpot('图书馆门口');
+ok(ss1.getMeetupSpot() === '图书馆门口', '点选后立即可读');
+const ss2 = new LocalStore(sb);
+ok(ss2.getMeetupSpot() === '图书馆门口', '地点重启后保留');
+
 console.log(`ALL TESTS PASSED · ${checks} assertions`);
