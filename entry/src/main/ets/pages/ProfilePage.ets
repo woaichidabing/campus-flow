@@ -28,6 +28,7 @@ export struct ProfilePage {
   @State trade: number = 0;
   @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
   @StorageProp('favVersion') @Watch('reload') favVersion: number = 0;
+  @StorageProp('tradeVersion') @Watch('reload') tradeVersion: number = 0;
 
   aboutToAppear(): void {
     this.reload();

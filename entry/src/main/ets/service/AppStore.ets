@@ -79,4 +79,10 @@ export class AppStore {
     const cur = AppStorage.get<number>('favVersion') ?? 0;
     AppStorage.setOrCreate('favVersion', cur + 1);
   }
+
+  /** 交易新增或状态变更后通知交易页/个人中心刷新。 */
+  static bumpTrade(): void {
+    const cur = AppStorage.get<number>('tradeVersion') ?? 0;
+    AppStorage.setOrCreate('tradeVersion', cur + 1);
+  }
 }

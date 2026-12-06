@@ -2,7 +2,8 @@ import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
-import { sellerNameOf } from '../data/SeedData';
+import { createTrade, hasOngoingTrade, formatTradeTime } from '../service/TradeFlow';
+import { sellerNameOf, CURRENT_USER_ID } from '../data/SeedData';
 import { Chip } from '../components/Chip';
 import { PillButton } from '../components/PillButton';
 
@@ -34,6 +35,29 @@ export struct DetailPage {
 
   private sellerName(): string {
     return sellerNameOf(this.item !== null ? this.item.sellerId : '');
+  }
+
+  /** 立即联系：生成一条进行中的交易并进入交易管理；本人商品与重复发起都拦下。 */
+  private contactSeller(): void {
+    const item = this.item;
+    if (item === null) {
+      return;
+    }
+    if (item.sellerId === CURRENT_USER_ID) {
+      promptAction.showToast({ message: '这是你发布的商品', duration: 1500 });
+      return;
+    }
+    const store = AppStore.get();
+    if (hasOngoingTrade(store.listTrades(), item.id)) {
+      promptAction.showToast({ message: '交易已在进行中', duration: 1500 });
+      this.pathStack.pushPath({ name: 'trade' });
+      return;
+    }
+    const trade = createTrade(item, 'T' + Date.now().toString(), formatTradeTime(new Date()));
+    store.addTrade(trade);
+    AppStore.bumpTrade();
+    promptAction.showToast({ message: '已发起交易', duration: 1500 });
+    this.pathStack.pushPath({ name: 'trade' });
   }
 
   private timeLabel(): string {
@@ -208,7 +232,7 @@ export struct DetailPage {
           }.width(110)
           Column() {
             PillButton({ label: '立即联系', kind: 'primary', onTap: () => {
-              promptAction.showToast({ message: '联系卖家后续开发', duration: 1200 });
+              this.contactSeller();
             } })
           }.layoutWeight(1)
         }
