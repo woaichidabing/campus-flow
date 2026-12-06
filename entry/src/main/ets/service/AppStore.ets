@@ -1,6 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { LocalStore, StoreBackend } from './LocalStore';
-import { SEED_LISTINGS, seedImagesOf } from '../data/SeedData';
+import { SEED_LISTINGS, SEED_TRADES, seedImagesOf } from '../data/SeedData';
 
 /** Preferences 后端：内存缓存同步读写 + 异步落盘，保持 LocalStore 纯同步可测。 */
 class PreferencesBackend implements StoreBackend {
@@ -9,7 +9,7 @@ class PreferencesBackend implements StoreBackend {
 
   async init(context: Context): Promise<void> {
     this.pref = await preferences.getPreferences(context, 'campus_flow');
-    const keys: string[] = ['listings', 'favorites', 'demands'];
+    const keys: string[] = ['listings', 'favorites', 'demands', 'trades'];
     for (const k of keys) {
       const v = await this.pref.get(k, '');
       if (typeof v === 'string' && v.length > 0) {
@@ -51,6 +51,12 @@ export class AppStore {
     // 资源 id 跨构建失效：启动时按 id 重绑图片，忽略持久化里的 images
     for (const it of store.listListings()) {
       it.images = seedImagesOf(it.id);
+    }
+    // 交易种子：仅首次（trades 键为空）注入，之后以持久化数据为准
+    if (store.listTrades().length === 0) {
+      for (const t of SEED_TRADES) {
+        store.addTrade(t);
+      }
     }
     AppStore.instance = store;
   }

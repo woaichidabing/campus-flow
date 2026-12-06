@@ -1,5 +1,6 @@
 import { Listing } from '../model/Listing';
 import { Demand } from '../model/Demand';
+import { Trade } from '../model/Trade';
 
 /**
  * 存储后端接缝：应用用 Preferences 实现，测试用内存实现。
@@ -26,12 +27,14 @@ export class MemoryBackend implements StoreBackend {
 const KEY_LISTINGS = 'listings';
 const KEY_FAVORITES = 'favorites';
 const KEY_DEMANDS = 'demands';
+const KEY_TRADES = 'trades';
 
 export class LocalStore {
   private backend: StoreBackend;
   private listings: Listing[] = [];
   private favorites: string[] = [];
   private demands: Demand[] = [];
+  private trades: Trade[] = [];
 
   constructor(backend: StoreBackend) {
     this.backend = backend;
@@ -39,6 +42,7 @@ export class LocalStore {
     const rawFav = this.backend.read(KEY_FAVORITES);
     this.favorites = this.parseArray<string>(rawFav);
     this.demands = this.parseArray<Demand>(this.backend.read(KEY_DEMANDS));
+    this.trades = this.parseArray<Trade>(this.backend.read(KEY_TRADES));
   }
 
   /** 容错解析：本地数据损坏时回退空数组，避免启动崩溃。 */
@@ -114,5 +118,14 @@ export class LocalStore {
       return null;
     }
     return this.demands[this.demands.length - 1];
+  }
+
+  addTrade(trade: Trade): void {
+    this.trades.push(trade);
+    this.backend.write(KEY_TRADES, JSON.stringify(this.trades));
+  }
+
+  listTrades(): Trade[] {
+    return this.trades.slice();
   }
 }

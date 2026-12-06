@@ -1,4 +1,5 @@
 import { Listing } from '../model/Listing';
+import { Trade, TRADE_ONGOING, TRADE_DONE, STEP_DONE, STEP_CURRENT, STEP_TODO } from '../model/Trade';
 
 /** 当前登录用户与发布默认值（第一闭环无登录体系，集中常量避免散落字面量）。 */
 export const CURRENT_USER_ID = 'U001';
@@ -60,5 +61,38 @@ export const SEED_LISTINGS: Listing[] = [
     images: [$r('app.media.product_headphones')],
     createdAt: '2026-11-30 10:30',
     status: '在售'
+  }
+];
+
+/**
+ * 种子交易（对齐参考图第 7 屏）：一条进行中（联想笔记本）+ 一条已完成（索尼耳机）。
+ * 时间线固定四步；图片按 listingId 用 seedImagesOf 绑定，不存资源 id。
+ */
+export const SEED_TRADES: Trade[] = [
+  {
+    id: 'T001',
+    listingId: 'L001',
+    title: '联想笔记本',
+    price: 1800,
+    status: TRADE_ONGOING,
+    steps: [
+      { label: '发布商品', time: '04-15 10:20', note: '', state: STEP_DONE },
+      { label: '买家已联系', time: '04-15 11:00', note: '', state: STEP_DONE },
+      { label: '交易进行中', time: '', note: '请按约定时间面交', state: STEP_CURRENT },
+      { label: '交易完成', time: '', note: '', state: STEP_TODO }
+    ]
+  },
+  {
+    id: 'T002',
+    listingId: 'L002',
+    title: '索尼耳机',
+    price: 599,
+    status: TRADE_DONE,
+    steps: [
+      { label: '发布商品', time: '04-12 09:30', note: '', state: STEP_DONE },
+      { label: '买家已联系', time: '04-12 10:15', note: '', state: STEP_DONE },
+      { label: '交易进行中', time: '04-12 14:00', note: '', state: STEP_DONE },
+      { label: '交易完成', time: '04-12 18:20', note: '', state: STEP_DONE }
+    ]
   }
 ];
