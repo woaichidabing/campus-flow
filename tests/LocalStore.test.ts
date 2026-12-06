@@ -65,4 +65,22 @@ ok(ds1.lastDemand()!.id === 'D1', 'lastDemand returns newest');
 const ds2 = new LocalStore(db);
 ok(ds2.listDemands().length === 1 && ds2.lastDemand()!.budget === 100, 'demands survive restart');
 
+// 切片D：交易可新增、可按 id 更新，且更新结果重启后保留
+import { Trade, TradeStep } from '../entry/src/main/ets/model/Trade';
+const tb = new MemoryBackend();
+const ts1 = new LocalStore(tb);
+const step: TradeStep = { label: '发布商品', time: '12-05 09:05', note: '', state: 'done' };
+const trade1: Trade = { id: 'T100', listingId: 'L100', title: '测试笔记本', price: 1200, status: '进行中', steps: [step] };
+ts1.addTrade(trade1);
+ok(ts1.listTrades().length === 1, 'trade added');
+const trade2: Trade = { id: 'T100', listingId: 'L100', title: '测试笔记本', price: 1200, status: '已完成', steps: [step] };
+ok(ts1.updateTrade(trade2) === true, 'update existing trade returns true');
+ok(ts1.listTrades()[0].status === '已完成', 'update replaces status');
+ok(ts1.listTrades().length === 1, 'update does not duplicate');
+const ghost: Trade = { id: 'T999', listingId: 'L100', title: '不存在', price: 1, status: '进行中', steps: [step] };
+ok(ts1.updateTrade(ghost) === false, 'update unknown id returns false');
+ok(ts1.listTrades().length === 1, 'unknown update does not insert');
+const ts2 = new LocalStore(tb);
+ok(ts2.listTrades()[0].status === '已完成', 'trade update survives restart');
+
 console.log(`ALL TESTS PASSED · ${checks} assertions`);

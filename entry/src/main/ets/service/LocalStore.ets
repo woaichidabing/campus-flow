@@ -128,4 +128,16 @@ export class LocalStore {
   listTrades(): Trade[] {
     return this.trades.slice();
   }
+
+  /** 按 id 替换交易（预约/完成时用）；id 不存在返回 false 且不写入。 */
+  updateTrade(trade: Trade): boolean {
+    for (let i = 0; i < this.trades.length; i++) {
+      if (this.trades[i].id === trade.id) {
+        this.trades[i] = trade;
+        this.backend.write(KEY_TRADES, JSON.stringify(this.trades));
+        return true;
+      }
+    }
+    return false;
+  }
 }
