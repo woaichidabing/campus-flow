@@ -9,13 +9,16 @@ interface MenuItem {
   icon: Resource;
   color: string;
   label: string;
+  /** 路由名；空串表示尚未开发（点击给占位提示） */
+  route: string;
 }
 
 const MENUS: MenuItem[] = [
-  { icon: $r('sys.symbol.doc_text_fill'), color: Theme.PRIMARY, label: '我的订单' },
-  { icon: $r('sys.symbol.local_fill'), color: Theme.PRIMARY, label: '地址管理' },
-  { icon: $r('sys.symbol.person_shield'), color: Theme.GREEN, label: '校园认证' },
-  { icon: $r('sys.symbol.gearshape_fill'), color: Theme.TEXT_SUB, label: '设置' }
+  { icon: $r('sys.symbol.doc_text_fill'), color: Theme.PRIMARY, label: '我的订单', route: '' },
+  { icon: $r('sys.symbol.local_fill'), color: Theme.PRIMARY, label: '地址管理', route: '' },
+  { icon: $r('sys.symbol.person_shield'), color: Theme.GREEN, label: '校园认证', route: '' },
+  { icon: $r('sys.symbol.list_number'), color: Theme.ORANGE, label: '数据统计', route: 'stats' },
+  { icon: $r('sys.symbol.gearshape_fill'), color: Theme.TEXT_SUB, label: '设置', route: '' }
 ];
 
 /** 个人中心 —— 视觉基准第 8 屏：头像 + 昵称/学号/已认证 + 三列统计 + 四行菜单卡。 */
@@ -126,7 +129,11 @@ export struct ProfilePage {
     .height(52)
     .padding({ left: 16, right: 16 })
     .onClick(() => {
-      this.todo(item.label);
+      if (item.route.length > 0) {
+        this.pathStack.pushPath({ name: item.route });
+      } else {
+        this.todo(item.label);
+      }
     })
   }
 
