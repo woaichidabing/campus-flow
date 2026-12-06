@@ -1,5 +1,6 @@
-import { filterByCategory, pickFavorites, profileStats, PAGE_SIZE } from '../entry/src/main/ets/service/Query';
+import { filterByCategory, pickFavorites, profileStats, filterTrades, PAGE_SIZE } from '../entry/src/main/ets/service/Query';
 import { Listing } from '../entry/src/main/ets/model/Listing';
+import { Trade } from '../entry/src/main/ets/model/Trade';
 
 function item(id: string, category: string): Listing {
   return {
@@ -79,5 +80,24 @@ ok(s3.favorite === 0, 'no favorites -> zero');
 const s4 = profileStats([], [], 'U001', 0);
 ok(s4.publish === 0 && s4.favorite === 0 && s4.trade === 0, 'empty safe');
 ok(mine.length === 3, 'input not mutated');
+
+// 交易筛选：全部返回全量副本，进行中/已完成精确匹配 status
+function trade(id: string, status: string): Trade {
+  return {
+    id: id,
+    listingId: 'L001',
+    title: 't' + id,
+    price: 1,
+    status: status,
+    steps: []
+  };
+}
+const trades: Trade[] = [trade('T1', '进行中'), trade('T2', '已完成'), trade('T3', '进行中')];
+ok(filterTrades(trades, '全部').length === 3, 'ALL returns all trades');
+ok(filterTrades(trades, '进行中').map((x: Trade) => x.id).join(',') === 'T1,T3', 'ongoing keeps order');
+ok(filterTrades(trades, '已完成').length === 1, 'done filter');
+ok(filterTrades(trades, '未知').length === 0, 'unknown tab returns empty');
+ok(filterTrades([], '进行中').length === 0, 'empty trades safe');
+ok(trades.length === 3, 'trades input not mutated');
 
 console.log('QUERY TESTS PASSED · ' + n + ' assertions');

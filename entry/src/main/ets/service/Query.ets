@@ -1,4 +1,5 @@
 import { Listing } from '../model/Listing';
+import { Trade, TRADE_ALL } from '../model/Trade';
 import { CATEGORY_ALL } from '../data/Categories';
 
 /** 分类筛选纯函数：空串/「全部」返回全量副本，其余精确匹配，保持原顺序。 */
@@ -51,4 +52,12 @@ export function profileStats(list: Listing[], favIds: string[], userId: string, 
     favorite: pickFavorites(list, favIds).length,
     trade: tradeCount
   };
+}
+
+/** 交易筛选纯函数：「全部」返回全量副本，其余按 status 精确匹配，保持原顺序。 */
+export function filterTrades(list: Trade[], tab: string): Trade[] {
+  if (tab.length === 0 || tab === TRADE_ALL) {
+    return list.slice();
+  }
+  return list.filter((x: Trade) => x.status === tab);
 }

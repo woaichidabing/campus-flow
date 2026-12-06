@@ -18,6 +18,7 @@ const files = [
   ['entry/src/main/ets/service/Match.ets', 'service/Match.js'],
   ['entry/src/main/ets/service/Extract.ets', 'service/Extract.js'],
   ['entry/src/main/ets/model/Demand.ets', 'model/Demand.js'],
+  ['entry/src/main/ets/model/Trade.ets', 'model/Trade.js'],
   ['entry/src/main/ets/data/Categories.ets', 'data/Categories.js'],
   ['tests/LocalStore.test.ts', 'tests/LocalStore.test.js'],
   ['tests/Query.test.ts', 'tests/Query.test.js'],
@@ -34,7 +35,8 @@ for (const [src, dest] of files) {
       .replace('../entry/src/main/ets/service/Match', '../service/Match')
       .replace('../entry/src/main/ets/service/Extract', '../service/Extract')
       .replace('../entry/src/main/ets/model/Demand', '../model/Demand')
-      .replace('../entry/src/main/ets/model/Listing', '../model/Listing');
+      .replace('../entry/src/main/ets/model/Listing', '../model/Listing')
+      .replace('../entry/src/main/ets/model/Trade', '../model/Trade');
   }
   const js = ts.transpileModule(code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
