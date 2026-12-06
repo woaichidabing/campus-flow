@@ -21,9 +21,12 @@ const files = [
   ['entry/src/main/ets/model/Trade.ets', 'model/Trade.js'],
   ['entry/src/main/ets/service/TradeFlow.ets', 'service/TradeFlow.js'],
   ['entry/src/main/ets/data/Categories.ets', 'data/Categories.js'],
+  ['entry/src/main/ets/data/Campus.ets', 'data/Campus.js'],
+  ['entry/src/main/ets/service/CampusFlow.ets', 'service/CampusFlow.js'],
   ['tests/LocalStore.test.ts', 'tests/LocalStore.test.js'],
   ['tests/Query.test.ts', 'tests/Query.test.js'],
   ['tests/TradeFlow.test.ts', 'tests/TradeFlow.test.js'],
+  ['tests/CampusFlow.test.ts', 'tests/CampusFlow.test.js'],
   ['tests/Match.test.ts', 'tests/Match.test.js'],
   ['tests/Extract.test.ts', 'tests/Extract.test.js']
 ];
@@ -39,7 +42,9 @@ for (const [src, dest] of files) {
       .replace('../entry/src/main/ets/model/Demand', '../model/Demand')
       .replace('../entry/src/main/ets/model/Listing', '../model/Listing')
       .replace('../entry/src/main/ets/model/Trade', '../model/Trade')
-      .replace('../entry/src/main/ets/service/TradeFlow', '../service/TradeFlow');
+      .replace('../entry/src/main/ets/service/TradeFlow', '../service/TradeFlow')
+      .replace('../entry/src/main/ets/service/CampusFlow', '../service/CampusFlow')
+      .replace('../entry/src/main/ets/data/Campus', '../data/Campus');
   }
   const js = ts.transpileModule(code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
@@ -52,5 +57,6 @@ for (const [src, dest] of files) {
 require(path.join(out, 'tests/LocalStore.test.js'));
 require(path.join(out, 'tests/Query.test.js'));
 require(path.join(out, 'tests/TradeFlow.test.js'));
+require(path.join(out, 'tests/CampusFlow.test.js'));
 require(path.join(out, 'tests/Match.test.js'));
 require(path.join(out, 'tests/Extract.test.js'));
