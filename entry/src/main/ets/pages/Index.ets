@@ -14,6 +14,7 @@ import { ProfilePage } from './ProfilePage';
 import { TradePage } from './TradePage';
 import { CampusPage } from './CampusPage';
 import { StatsPage } from './StatsPage';
+import { MyPublishPage } from './MyPublishPage';
 import { DEFAULT_CAMPUS } from '../data/Campus';
 
 interface EntryItem {
@@ -92,6 +93,8 @@ struct Index {
       CampusPage({ pathStack: this.pathStack })
     } else if (name === 'stats') {
       StatsPage({ pathStack: this.pathStack })
+    } else if (name === 'mypublish') {
+      MyPublishPage({ pathStack: this.pathStack })
     }
   }
 

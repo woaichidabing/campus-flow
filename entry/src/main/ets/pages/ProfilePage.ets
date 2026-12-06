@@ -68,7 +68,7 @@ export struct ProfilePage {
     .layoutWeight(1)
     .padding({ top: 10, bottom: 10 })
     .onClick(() => {
-      this.todo('我的发布');
+      this.pathStack.pushPath({ name: 'mypublish' });
     })
   }
 

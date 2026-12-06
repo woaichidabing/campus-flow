@@ -6,6 +6,8 @@ import { Listing } from '../model/Listing';
 export struct ProductRow {
   @Prop item: Listing;
   @Prop fav: boolean = true;
+  /** 是否显示右侧心形；「我的发布」等非收藏场景传 false。 */
+  @Prop showFav: boolean = true;
   onTap: () => void = () => {};
   onFav: () => void = () => {};
 
@@ -46,15 +48,17 @@ export struct ProductRow {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
-      SymbolGlyph(this.fav ? $r('sys.symbol.heart_fill') : $r('sys.symbol.heart'))
-        .fontSize(20)
-        .fontColor([Theme.FAV_RED])
-        .renderingStrategy(SymbolRenderingStrategy.SINGLE)
-        .width(32)
-        .height(32)
-        .onClick(() => {
-          this.onFav();
-        })
+      if (this.showFav) {
+        SymbolGlyph(this.fav ? $r('sys.symbol.heart_fill') : $r('sys.symbol.heart'))
+          .fontSize(20)
+          .fontColor([Theme.FAV_RED])
+          .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+          .width(32)
+          .height(32)
+          .onClick(() => {
+            this.onFav();
+          })
+      }
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 10, bottom: 10 })

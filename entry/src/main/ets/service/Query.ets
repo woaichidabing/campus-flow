@@ -61,3 +61,14 @@ export function filterTrades(list: Trade[], tab: string): Trade[] {
   }
   return list.filter((x: Trade) => x.status === tab);
 }
+
+/** 我的发布：只留本人商品，最新发布在前（存储按时间追加，故倒序）。 */
+export function ownListings(list: Listing[], userId: string): Listing[] {
+  const out: Listing[] = [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i].sellerId === userId) {
+      out.push(list[i]);
+    }
+  }
+  return out;
+}

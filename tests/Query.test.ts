@@ -1,4 +1,6 @@
-import { filterByCategory, pickFavorites, profileStats, filterTrades, PAGE_SIZE } from '../entry/src/main/ets/service/Query';
+import {
+  filterByCategory, pickFavorites, profileStats, filterTrades, ownListings, PAGE_SIZE
+} from '../entry/src/main/ets/service/Query';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 import { Trade } from '../entry/src/main/ets/model/Trade';
 
@@ -99,5 +101,17 @@ ok(filterTrades(trades, '已完成').length === 1, 'done filter');
 ok(filterTrades(trades, '未知').length === 0, 'unknown tab returns empty');
 ok(filterTrades([], '进行中').length === 0, 'empty trades safe');
 ok(trades.length === 3, 'trades input not mutated');
+
+// 我的发布：只留本人商品，最新发布在前（存储按时间追加，故倒序）
+const pub: Listing[] = [
+  itemOf('A', '电子产品', 'U001'),
+  itemOf('B', '生活用品', 'U002'),
+  itemOf('C', '电子产品', 'U001')
+];
+ok(ownListings(pub, 'U001').map((x: Listing) => x.id).join(',') === 'C,A', 'own listings newest first');
+ok(ownListings(pub, 'U002').length === 1, 'only own seller');
+ok(ownListings(pub, 'U999').length === 0, 'no own listings -> empty');
+ok(ownListings([], 'U001').length === 0, 'empty listings safe');
+ok(pub.length === 3, 'own listings input not mutated');
 
 console.log('QUERY TESTS PASSED · ' + n + ' assertions');
