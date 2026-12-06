@@ -9,7 +9,7 @@ class PreferencesBackend implements StoreBackend {
 
   async init(context: Context): Promise<void> {
     this.pref = await preferences.getPreferences(context, 'campus_flow');
-    const keys: string[] = ['listings', 'favorites', 'demands', 'trades'];
+    const keys: string[] = ['listings', 'favorites', 'demands', 'trades', 'campus', 'meetupSpot'];
     for (const k of keys) {
       const v = await this.pref.get(k, '');
       if (typeof v === 'string' && v.length > 0) {
@@ -84,5 +84,11 @@ export class AppStore {
   static bumpTrade(): void {
     const cur = AppStorage.get<number>('tradeVersion') ?? 0;
     AppStorage.setOrCreate('tradeVersion', cur + 1);
+  }
+
+  /** 切换校区后通知首页定位行刷新。 */
+  static bumpCampus(): void {
+    const cur = AppStorage.get<number>('campusVersion') ?? 0;
+    AppStorage.setOrCreate('campusVersion', cur + 1);
   }
 }
