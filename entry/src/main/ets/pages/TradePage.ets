@@ -300,7 +300,8 @@ export struct TradePage {
                             .border({ width: 1, color: Theme.PRIMARY })
                             .onClick(() => {
                               this.activeId = t.id;
-                              this.bookText = '';
+                              // 校园信息页点选过的常用面交地点直接预填，可继续修改
+                              this.bookText = AppStore.get().getMeetupSpot();
                             })
                           Text('确认交易完成')
                             .fontSize(14)
