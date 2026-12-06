@@ -11,6 +11,7 @@ import { WantPage } from './WantPage';
 import { MatchPage } from './MatchPage';
 import { FavoritesPage } from './FavoritesPage';
 import { ProfilePage } from './ProfilePage';
+import { TradePage } from './TradePage';
 
 interface EntryItem {
   icon: Resource;
@@ -37,10 +38,15 @@ struct Index {
   @State searchText: string = '';
   @State listings: Listing[] = [];
   @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
+  @StorageProp('jumpHomeTick') @Watch('onJumpHome') jumpHomeTick: number = 0;
   pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.reload();
+  }
+
+  onJumpHome(): void {
+    this.currentTab = 0;
   }
 
   reload(): void {
@@ -68,6 +74,8 @@ struct Index {
       MatchPage({ pathStack: this.pathStack })
     } else if (name === 'favorites') {
       FavoritesPage({ pathStack: this.pathStack })
+    } else if (name === 'trade') {
+      TradePage({ pathStack: this.pathStack })
     }
   }
 
