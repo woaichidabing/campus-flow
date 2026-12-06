@@ -13,6 +13,7 @@ import { FavoritesPage } from './FavoritesPage';
 import { ProfilePage } from './ProfilePage';
 import { TradePage } from './TradePage';
 import { CampusPage } from './CampusPage';
+import { StatsPage } from './StatsPage';
 import { DEFAULT_CAMPUS } from '../data/Campus';
 
 interface EntryItem {
@@ -89,6 +90,8 @@ struct Index {
       TradePage({ pathStack: this.pathStack })
     } else if (name === 'campus') {
       CampusPage({ pathStack: this.pathStack })
+    } else if (name === 'stats') {
+      StatsPage({ pathStack: this.pathStack })
     }
   }
 
