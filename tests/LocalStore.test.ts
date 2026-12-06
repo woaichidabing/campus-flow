@@ -103,4 +103,45 @@ ok(ss1.getMeetupSpot() === '图书馆门口', '点选后立即可读');
 const ss2 = new LocalStore(sb);
 ok(ss2.getMeetupSpot() === '图书馆门口', '地点重启后保留');
 
+// 切片G：消息可新增、可全部已读，重启后保留（交易动态消息页）
+import { Message } from '../entry/src/main/ets/model/Message';
+const mb = new MemoryBackend();
+const ms1 = new LocalStore(mb);
+ok(ms1.listMessages().length === 0, '初始无消息');
+const msg: Message = { id: 'M1', tradeId: 'T100', kind: 'created', title: '交易已发起', body: '联想笔记本 · ¥1800', time: '12-06 10:00', read: false };
+ms1.addMessage(msg);
+ok(ms1.listMessages().length === 1, 'message added');
+ok(ms1.listMessages()[0].read === false, 'new message unread');
+ms1.markAllMessagesRead();
+ok(ms1.listMessages()[0].read === true, 'markAllMessagesRead in memory');
+const ms2 = new LocalStore(mb);
+ok(ms2.listMessages().length === 1 && ms2.listMessages()[0].read === true, 'read state survives restart');
+
+// 单条已读：命中返回 true 并落库，未知 id 返回 false 且不改数据
+const mb2 = new MemoryBackend();
+const ms3 = new LocalStore(mb2);
+ms3.addMessage(msg);
+ms3.addMessage({ id: 'M2', tradeId: 'T100', kind: 'booked', title: '已预约面交', body: '面交时间：待定', time: '12-06 10:05', read: false });
+ok(ms3.markMessageRead('M1') === true, 'mark existing message returns true');
+ok(ms3.listMessages()[0].read === true && ms3.listMessages()[1].read === false, 'only target marked');
+ok(ms3.markMessageRead('M404') === false, 'unknown id returns false');
+const ms4 = new LocalStore(mb2);
+ok(ms4.listMessages()[0].read === true && ms4.listMessages()[1].read === false, 'single read survives restart');
+
+// 切片H：清除本地数据（设置页）：清空全部键且重启后仍为空
+const rb = new MemoryBackend();
+const rs1 = new LocalStore(rb);
+rs1.addListing(sample('L300', '待清除商品', 66));
+rs1.toggleFavorite('L300');
+rs1.setCampus('清华大学');
+rs1.setMeetupSpot('图书馆门口');
+rs1.addMessage(msg);
+rs1.clearAll();
+ok(rs1.listListings().length === 0, 'clearAll drops listings');
+ok(rs1.listFavoriteIds().length === 0, 'clearAll drops favorites');
+ok(rs1.listMessages().length === 0, 'clearAll drops messages');
+ok(rs1.getCampus() === '' && rs1.getMeetupSpot() === '', 'clearAll drops text keys');
+const rs2 = new LocalStore(rb);
+ok(rs2.listListings().length === 0 && rs2.listMessages().length === 0, 'clearAll survives restart');
+
 console.log(`ALL TESTS PASSED · ${checks} assertions`);

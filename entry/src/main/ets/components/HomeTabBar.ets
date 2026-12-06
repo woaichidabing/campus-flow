@@ -7,6 +7,8 @@ import { Theme } from '../common/Theme';
 @Component
 export struct HomeTabBar {
   @Prop current: number = 0;
+  /** 消息未读数；0 不显示角标 */
+  @Prop unread: number = 0;
   onSelect: (index: number) => void = () => {};
 
   private goPublish(): void {
@@ -67,7 +69,39 @@ export struct HomeTabBar {
       .layoutWeight(1)
       .justifyContent(FlexAlign.Center)
 
-      this.tabItem(3, $r('sys.symbol.message'), '消息')
+      // 「消息」内联读 this.unread：带值参数的 @Builder 不随 @State 刷新，角标需实时更新
+      Column({ space: 3 }) {
+        Stack() {
+          SymbolGlyph($r('sys.symbol.message'))
+            .fontSize(22)
+            .fontColor([this.current === 3 ? Theme.PRIMARY : Theme.TEXT_WEAK])
+            .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+          if (this.unread > 0) {
+            Text(this.unread > 99 ? '99+' : this.unread.toString())
+              .fontSize(10)
+              .fontColor(Color.White)
+              .textAlign(TextAlign.Center)
+              .constraintSize({ minWidth: 16 })
+              .height(16)
+              .padding({ left: 4, right: 4 })
+              .borderRadius(8)
+              .backgroundColor(Theme.FAV_RED)
+              .position({ x: 14, y: -4 })
+          }
+        }
+        .width(28)
+        .height(26)
+
+        Text('消息')
+          .fontSize(11)
+          .fontColor(this.current === 3 ? Theme.PRIMARY : Theme.TEXT_WEAK)
+      }
+      .layoutWeight(1)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => {
+        this.onSelect(3);
+      })
+
       this.tabItem(4, $r('sys.symbol.person'), '我的')
     }
     .width('100%')

@@ -1,6 +1,7 @@
 import { Listing } from '../model/Listing';
 import { Demand } from '../model/Demand';
 import { Trade } from '../model/Trade';
+import { Message } from '../model/Message';
 
 /**
  * 存储后端接缝：应用用 Preferences 实现，测试用内存实现。
@@ -28,6 +29,7 @@ const KEY_LISTINGS = 'listings';
 const KEY_FAVORITES = 'favorites';
 const KEY_DEMANDS = 'demands';
 const KEY_TRADES = 'trades';
+const KEY_MESSAGES = 'messages';
 const KEY_CAMPUS = 'campus';
 const KEY_MEETUP_SPOT = 'meetupSpot';
 
@@ -37,6 +39,7 @@ export class LocalStore {
   private favorites: string[] = [];
   private demands: Demand[] = [];
   private trades: Trade[] = [];
+  private messages: Message[] = [];
 
   constructor(backend: StoreBackend) {
     this.backend = backend;
@@ -45,6 +48,7 @@ export class LocalStore {
     this.favorites = this.parseArray<string>(rawFav);
     this.demands = this.parseArray<Demand>(this.backend.read(KEY_DEMANDS));
     this.trades = this.parseArray<Trade>(this.backend.read(KEY_TRADES));
+    this.messages = this.parseArray<Message>(this.backend.read(KEY_MESSAGES));
   }
 
   /** 容错解析：本地数据损坏时回退空数组，避免启动崩溃。 */
@@ -169,5 +173,50 @@ export class LocalStore {
 
   setMeetupSpot(name: string): void {
     this.writeText(KEY_MEETUP_SPOT, name);
+  }
+
+  addMessage(message: Message): void {
+    this.messages.push(message);
+    this.backend.write(KEY_MESSAGES, JSON.stringify(this.messages));
+  }
+
+  listMessages(): Message[] {
+    return this.messages.slice();
+  }
+
+  /** 全部标记已读并落库（消息页「全部已读」）。 */
+  markAllMessagesRead(): void {
+    for (let i = 0; i < this.messages.length; i++) {
+      this.messages[i].read = true;
+    }
+    this.backend.write(KEY_MESSAGES, JSON.stringify(this.messages));
+  }
+
+  /** 单条已读并落库；id 不存在返回 false 且不写入。 */
+  markMessageRead(id: string): boolean {
+    for (let i = 0; i < this.messages.length; i++) {
+      if (this.messages[i].id === id) {
+        this.messages[i].read = true;
+        this.backend.write(KEY_MESSAGES, JSON.stringify(this.messages));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** 清除本地数据：清空全部键并落库，重启后仍为空（设置页「清除本地数据」）。 */
+  clearAll(): void {
+    this.listings = [];
+    this.favorites = [];
+    this.demands = [];
+    this.trades = [];
+    this.messages = [];
+    this.saveListings();
+    this.backend.write(KEY_FAVORITES, JSON.stringify(this.favorites));
+    this.backend.write(KEY_DEMANDS, JSON.stringify(this.demands));
+    this.backend.write(KEY_TRADES, JSON.stringify(this.trades));
+    this.backend.write(KEY_MESSAGES, JSON.stringify(this.messages));
+    this.writeText(KEY_CAMPUS, '');
+    this.writeText(KEY_MEETUP_SPOT, '');
   }
 }

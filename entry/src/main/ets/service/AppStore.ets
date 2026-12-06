@@ -1,6 +1,9 @@
 import { preferences } from '@kit.ArkData';
 import { LocalStore, StoreBackend } from './LocalStore';
 import { SEED_LISTINGS, SEED_TRADES, seedImagesOf } from '../data/SeedData';
+import { Trade, TRADE_DONE } from '../model/Trade';
+import { MSG_CREATED, MSG_DONE } from '../model/Message';
+import { buildMessage } from './MessageFlow';
 
 /** Preferences 后端：内存缓存同步读写 + 异步落盘，保持 LocalStore 纯同步可测。 */
 class PreferencesBackend implements StoreBackend {
@@ -9,7 +12,7 @@ class PreferencesBackend implements StoreBackend {
 
   async init(context: Context): Promise<void> {
     this.pref = await preferences.getPreferences(context, 'campus_flow');
-    const keys: string[] = ['listings', 'favorites', 'demands', 'trades', 'campus', 'meetupSpot'];
+    const keys: string[] = ['listings', 'favorites', 'demands', 'trades', 'messages', 'campus', 'meetupSpot'];
     for (const k of keys) {
       const v = await this.pref.get(k, '');
       if (typeof v === 'string' && v.length > 0) {
@@ -58,7 +61,28 @@ export class AppStore {
         store.addTrade(t);
       }
     }
+    // 历史消息补发：仅首次（messages 键为空）按现有交易生成，一律已读，不产生未读角标
+    if (store.listMessages().length === 0) {
+      for (const t of store.listTrades()) {
+        const m = buildMessage(t.status === TRADE_DONE ? MSG_DONE : MSG_CREATED, t, 'M' + t.id, AppStore.lastStepTime(t), '');
+        if (m !== null) {
+          m.read = true;
+          store.addMessage(m);
+        }
+      }
+    }
     AppStore.instance = store;
+  }
+
+  /** 交易时间线里最后一个带时间的节点文案，作为消息时间。 */
+  private static lastStepTime(trade: Trade): string {
+    let out: string = '';
+    for (const s of trade.steps) {
+      if (s.time.length > 0) {
+        out = s.time;
+      }
+    }
+    return out;
   }
 
   static get(): LocalStore {
@@ -90,5 +114,19 @@ export class AppStore {
   static bumpCampus(): void {
     const cur = AppStorage.get<number>('campusVersion') ?? 0;
     AppStorage.setOrCreate('campusVersion', cur + 1);
+  }
+
+  /** 消息新增或已读状态变更后通知消息页与底部角标刷新。 */
+  static bumpMsg(): void {
+    const cur = AppStorage.get<number>('msgVersion') ?? 0;
+    AppStorage.setOrCreate('msgVersion', cur + 1);
+  }
+
+  /** 新消息 id：时间戳 + 进程内序号，避免同一毫秒内两条消息撞 id（列表 key 依赖 id 唯一）。 */
+  private static msgSeq: number = 0;
+
+  static nextMessageId(): string {
+    AppStore.msgSeq++;
+    return 'M' + Date.now().toString() + '_' + AppStore.msgSeq.toString();
   }
 }

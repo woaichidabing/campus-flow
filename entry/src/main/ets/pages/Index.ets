@@ -1,4 +1,3 @@
-import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
@@ -16,6 +15,8 @@ import { TradePage } from './TradePage';
 import { CampusPage } from './CampusPage';
 import { StatsPage } from './StatsPage';
 import { MyPublishPage } from './MyPublishPage';
+import { MessagePage } from './MessagePage';
+import { unreadCount } from '../service/MessageFlow';
 import { DEFAULT_CAMPUS } from '../data/Campus';
 
 interface EntryItem {
@@ -45,18 +46,27 @@ struct Index {
   /** 当前展示的商品：全量或按搜索词过滤后的结果 */
   @State shown: Listing[] = [];
   @State campusName: string = DEFAULT_CAMPUS;
+  /** 消息未读数，驱动底部「消息」角标 */
+  @State unread: number = 0;
   @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
   @StorageProp('jumpHomeTick') @Watch('onJumpHome') jumpHomeTick: number = 0;
   @StorageProp('campusVersion') @Watch('reloadCampus') campusVersion: number = 0;
+  @StorageProp('msgVersion') @Watch('reloadUnread') msgVersion: number = 0;
   pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.reload();
     this.reloadCampus();
+    this.reloadUnread();
   }
 
   onJumpHome(): void {
     this.currentTab = 0;
+  }
+
+  /** 消息未读数：消息新增或已读状态变更后刷新角标。 */
+  reloadUnread(): void {
+    this.unread = unreadCount(AppStore.get().listMessages());
   }
 
   reload(): void {
@@ -83,10 +93,6 @@ struct Index {
   reloadCampus(): void {
     const saved = AppStore.get().getCampus();
     this.campusName = saved.length > 0 ? saved : DEFAULT_CAMPUS;
-  }
-
-  private todo(name: string): void {
-    promptAction.showToast({ message: `「${name}」页面后续开发`, duration: 1500 });
   }
 
   private openDetail(id: string): void {
@@ -370,6 +376,11 @@ struct Index {
             onOpen: (id: string) => { this.openDetail(id); },
             onPublish: () => { this.pathStack.pushPath({ name: 'publish' }); }
           })
+        } else if (this.currentTab === 3) {
+          MessagePage({
+            pathStack: this.pathStack,
+            onBack: () => { this.currentTab = 0; }
+          })
         } else {
           ProfilePage({
             pathStack: this.pathStack,
@@ -378,6 +389,7 @@ struct Index {
         }
         HomeTabBar({
           current: this.currentTab,
+          unread: this.unread,
           onSelect: (index: number) => {
             if (index === 0) {
               this.currentTab = 0;
@@ -385,10 +397,10 @@ struct Index {
               this.currentTab = 1;
             } else if (index === 2) {
               this.pathStack.pushPath({ name: 'publish' });
-            } else if (index === 4) {
-              this.currentTab = 4;
+            } else if (index === 3) {
+              this.currentTab = 3;
             } else {
-              this.todo('消息');
+              this.currentTab = 4;
             }
           }
         })
