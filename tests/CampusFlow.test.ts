@@ -1,4 +1,4 @@
-import { campusOf, spotsOf, nextCampusName } from '../entry/src/main/ets/service/CampusFlow';
+import { campusOf, spotsOf, nextCampusName, meetupSpotLabel, isSpotListed } from '../entry/src/main/ets/service/CampusFlow';
 import { CAMPUSES, DEFAULT_CAMPUS } from '../entry/src/main/ets/data/Campus';
 
 let n = 0;
@@ -44,5 +44,16 @@ ok(nextCampusName('') === DEFAULT_CAMPUS, '空值回落默认');
 const thu = spotsOf('清华大学');
 ok(thu.length === 3, '清华大学三条推荐地点');
 ok(thu[0].reason === '人流量大' && thu[1].reason === '交通便利' && thu[2].reason === '方便快递', '理由口径一致');
+
+// 常用面交地点展示：已保存值优先（可来自其他校区），未设置回落当前校区首个推荐
+const pkuSpots = spotsOf('北京大学');
+ok(meetupSpotLabel('紫荆学生公寓', pkuSpots) === '紫荆学生公寓', '已保存地点优先，跨校区也保留');
+ok(meetupSpotLabel('', pkuSpots) === '图书馆门口', '未设置回落首个推荐');
+ok(meetupSpotLabel('', []) === '', '无推荐且未设置返回空串');
+
+// 是否在推荐列表内：用于选中高亮与「来自其他校区」提示
+ok(isSpotListed('图书馆门口', pkuSpots) === true, '本校区地点在列表内');
+ok(isSpotListed('紫荆学生公寓', pkuSpots) === false, '其他校区地点不在列表内');
+ok(isSpotListed('', pkuSpots) === false, '空串不在列表内');
 
 console.log('CAMPUSFLOW TESTS PASSED · ' + n + ' assertions');

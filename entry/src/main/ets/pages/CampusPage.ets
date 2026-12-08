@@ -44,6 +44,8 @@ export struct CampusPage {
 
   private pick(spot: CampusSpot): void {
     AppStore.get().setMeetupSpot(spot.name);
+    // 通知地址管理页等监听校区/地点的页面刷新，否则从本页返回后仍显示旧地点
+    AppStore.bumpCampus();
     promptAction.showToast({ message: '已设为常用面交地点：' + spot.name, duration: 1200 });
   }
 

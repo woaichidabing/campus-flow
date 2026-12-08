@@ -39,3 +39,21 @@ export function nextCampusName(current: string): string {
   }
   return DEFAULT_CAMPUS;
 }
+
+/** 常用面交地点展示值：已保存则用保存值（可来自其他校区），未设置回落当前校区首个推荐；都没有返回空串。 */
+export function meetupSpotLabel(saved: string, spots: CampusSpot[]): string {
+  if (saved.length > 0) {
+    return saved;
+  }
+  return spots.length > 0 ? spots[0].name : '';
+}
+
+/** 地点是否在推荐列表内：用于选中高亮与「来自其他校区」提示。 */
+export function isSpotListed(name: string, spots: CampusSpot[]): boolean {
+  for (let i = 0; i < spots.length; i++) {
+    if (spots[i].name === name) {
+      return true;
+    }
+  }
+  return false;
+}
