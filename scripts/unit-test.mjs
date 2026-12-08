@@ -22,6 +22,7 @@ const files = [
   ['entry/src/main/ets/model/Message.ets', 'model/Message.js'],
   ['entry/src/main/ets/service/TradeFlow.ets', 'service/TradeFlow.js'],
   ['entry/src/main/ets/service/MessageFlow.ets', 'service/MessageFlow.js'],
+  ['entry/src/main/ets/service/Bootstrap.ets', 'service/Bootstrap.js'],
   ['entry/src/main/ets/data/Categories.ets', 'data/Categories.js'],
   ['entry/src/main/ets/data/Campus.ets', 'data/Campus.js'],
   ['entry/src/main/ets/service/CampusFlow.ets', 'service/CampusFlow.js'],
@@ -30,6 +31,7 @@ const files = [
   ['tests/Query.test.ts', 'tests/Query.test.js'],
   ['tests/TradeFlow.test.ts', 'tests/TradeFlow.test.js'],
   ['tests/MessageFlow.test.ts', 'tests/MessageFlow.test.js'],
+  ['tests/Bootstrap.test.ts', 'tests/Bootstrap.test.js'],
   ['tests/CampusFlow.test.ts', 'tests/CampusFlow.test.js'],
   ['tests/Stats.test.ts', 'tests/Stats.test.js'],
   ['tests/Match.test.ts', 'tests/Match.test.js'],
@@ -50,6 +52,7 @@ for (const [src, dest] of files) {
       .replace('../entry/src/main/ets/model/Message', '../model/Message')
       .replace('../entry/src/main/ets/service/TradeFlow', '../service/TradeFlow')
       .replace('../entry/src/main/ets/service/MessageFlow', '../service/MessageFlow')
+      .replace('../entry/src/main/ets/service/Bootstrap', '../service/Bootstrap')
       .replace('../entry/src/main/ets/service/CampusFlow', '../service/CampusFlow')
       .replace('../entry/src/main/ets/service/Stats', '../service/Stats')
       .replace('../entry/src/main/ets/data/Campus', '../data/Campus')
@@ -67,6 +70,7 @@ require(path.join(out, 'tests/LocalStore.test.js'));
 require(path.join(out, 'tests/Query.test.js'));
 require(path.join(out, 'tests/TradeFlow.test.js'));
 require(path.join(out, 'tests/MessageFlow.test.js'));
+require(path.join(out, 'tests/Bootstrap.test.js'));
 require(path.join(out, 'tests/CampusFlow.test.js'));
 require(path.join(out, 'tests/Stats.test.js'));
 require(path.join(out, 'tests/Match.test.js'));

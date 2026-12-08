@@ -18,7 +18,7 @@ const MENUS: MenuItem[] = [
   { icon: $r('sys.symbol.local_fill'), color: Theme.PRIMARY, label: '地址管理', route: '' },
   { icon: $r('sys.symbol.person_shield'), color: Theme.GREEN, label: '校园认证', route: 'verify' },
   { icon: $r('sys.symbol.list_number'), color: Theme.ORANGE, label: '数据统计', route: 'stats' },
-  { icon: $r('sys.symbol.gearshape_fill'), color: Theme.TEXT_SUB, label: '设置', route: '' }
+  { icon: $r('sys.symbol.gearshape_fill'), color: Theme.TEXT_SUB, label: '设置', route: 'settings' }
 ];
 
 /** 个人中心 —— 视觉基准第 8 屏：头像 + 昵称/学号/已认证 + 三列统计 + 四行菜单卡。 */

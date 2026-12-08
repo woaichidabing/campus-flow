@@ -1,9 +1,7 @@
 import { preferences } from '@kit.ArkData';
 import { LocalStore, StoreBackend } from './LocalStore';
 import { SEED_LISTINGS, SEED_TRADES, seedImagesOf } from '../data/SeedData';
-import { Trade, TRADE_DONE } from '../model/Trade';
-import { MSG_CREATED, MSG_DONE } from '../model/Message';
-import { buildMessage } from './MessageFlow';
+import { ensureSeeded, SeedBundle } from './Bootstrap';
 
 /** Preferences 后端：内存缓存同步读写 + 异步落盘，保持 LocalStore 纯同步可测。 */
 class PreferencesBackend implements StoreBackend {
@@ -42,47 +40,29 @@ class PreferencesBackend implements StoreBackend {
 export class AppStore {
   private static instance: LocalStore | null = null;
 
+  /** 注入用种子：真实数据源在 AppStore，播种逻辑在 Bootstrap（纯函数，可单测）。 */
+  private static seed(): SeedBundle {
+    return { listings: SEED_LISTINGS, trades: SEED_TRADES, imagesOf: seedImagesOf };
+  }
+
   static async init(context: Context): Promise<void> {
     const backend = new PreferencesBackend();
     await backend.init(context);
     const store = new LocalStore(backend);
-    if (store.listListings().length === 0) {
-      for (const s of SEED_LISTINGS) {
-        store.addListing(s);
-      }
-    }
-    // 资源 id 跨构建失效：启动时按 id 重绑图片，忽略持久化里的 images
-    for (const it of store.listListings()) {
-      it.images = seedImagesOf(it.id);
-    }
-    // 交易种子：仅首次（trades 键为空）注入，之后以持久化数据为准
-    if (store.listTrades().length === 0) {
-      for (const t of SEED_TRADES) {
-        store.addTrade(t);
-      }
-    }
-    // 历史消息补发：仅首次（messages 键为空）按现有交易生成，一律已读，不产生未读角标
-    if (store.listMessages().length === 0) {
-      for (const t of store.listTrades()) {
-        const m = buildMessage(t.status === TRADE_DONE ? MSG_DONE : MSG_CREATED, t, 'M' + t.id, AppStore.lastStepTime(t), '');
-        if (m !== null) {
-          m.read = true;
-          store.addMessage(m);
-        }
-      }
-    }
+    ensureSeeded(store, AppStore.seed());
     AppStore.instance = store;
   }
 
-  /** 交易时间线里最后一个带时间的节点文案，作为消息时间。 */
-  private static lastStepTime(trade: Trade): string {
-    let out: string = '';
-    for (const s of trade.steps) {
-      if (s.time.length > 0) {
-        out = s.time;
-      }
-    }
-    return out;
+  /** 清除本地数据并恢复初始示例（设置页）：清空全部键后重新播种，再通知各页面刷新。 */
+  static resetToSeed(): void {
+    const store = AppStore.get();
+    store.clearAll();
+    ensureSeeded(store, AppStore.seed());
+    AppStore.bump();
+    AppStore.bumpFav();
+    AppStore.bumpTrade();
+    AppStore.bumpCampus();
+    AppStore.bumpMsg();
   }
 
   static get(): LocalStore {
