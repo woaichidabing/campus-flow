@@ -16,7 +16,7 @@ interface MenuItem {
 const MENUS: MenuItem[] = [
   { icon: $r('sys.symbol.doc_text_fill'), color: Theme.PRIMARY, label: '我的订单', route: 'trade' },
   { icon: $r('sys.symbol.local_fill'), color: Theme.PRIMARY, label: '地址管理', route: '' },
-  { icon: $r('sys.symbol.person_shield'), color: Theme.GREEN, label: '校园认证', route: '' },
+  { icon: $r('sys.symbol.person_shield'), color: Theme.GREEN, label: '校园认证', route: 'verify' },
   { icon: $r('sys.symbol.list_number'), color: Theme.ORANGE, label: '数据统计', route: 'stats' },
   { icon: $r('sys.symbol.gearshape_fill'), color: Theme.TEXT_SUB, label: '设置', route: '' }
 ];

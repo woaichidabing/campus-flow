@@ -16,6 +16,7 @@ import { CampusPage } from './CampusPage';
 import { StatsPage } from './StatsPage';
 import { MyPublishPage } from './MyPublishPage';
 import { MessagePage } from './MessagePage';
+import { VerifyPage } from './VerifyPage';
 import { unreadCount } from '../service/MessageFlow';
 import { DEFAULT_CAMPUS } from '../data/Campus';
 
@@ -120,6 +121,8 @@ struct Index {
       StatsPage({ pathStack: this.pathStack })
     } else if (name === 'mypublish') {
       MyPublishPage({ pathStack: this.pathStack })
+    } else if (name === 'verify') {
+      VerifyPage({ pathStack: this.pathStack })
     }
   }
 
