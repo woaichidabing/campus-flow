@@ -1,8 +1,10 @@
 import { promptAction } from '@kit.ArkUI';
+import { pasteboard } from '@kit.BasicServicesKit';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
 import { createTrade, hasOngoingTrade, formatTradeTime } from '../service/TradeFlow';
+import { shareText } from '../service/ShareFlow';
 import { buildMessage } from '../service/MessageFlow';
 import { MSG_CREATED } from '../model/Message';
 import { sellerNameOf, CURRENT_USER_ID } from '../data/SeedData';
@@ -22,6 +24,21 @@ export struct DetailPage {
     if (this.item !== null) {
       AppStorage.setOrCreate('detailFav', AppStore.get().isFavorite(this.item.id));
     }
+  }
+
+  /** 分享：把「标题 + 价格 + 面交地点」复制到剪贴板，方便粘贴到聊天窗口。 */
+  private share(): void {
+    const item = this.item;
+    if (item === null) {
+      return;
+    }
+    const text = shareText(item.title, item.price, item.meetupLocation);
+    const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
+    pasteboard.getSystemPasteboard().setData(data).then(() => {
+      promptAction.showToast({ message: '已复制商品信息，去粘贴分享吧', duration: 1500 });
+    }).catch(() => {
+      promptAction.showToast({ message: '复制失败，请重试', duration: 1500 });
+    });
   }
 
   private toggleFav(): void {
@@ -150,7 +167,7 @@ export struct DetailPage {
                   this.toggleFav();
                 })
                 this.overlayBtn($r('sys.symbol.share'), () => {
-                  promptAction.showToast({ message: '分享后续开发', duration: 1200 });
+                  this.share();
                 })
               }
               .width('100%')
