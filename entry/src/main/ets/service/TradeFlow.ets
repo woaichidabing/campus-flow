@@ -97,14 +97,24 @@ export function completeTrade(trade: Trade, nowText: string): Trade {
   return withSteps(trade, steps, TRADE_DONE);
 }
 
-/** 同一商品已有进行中交易时不再重复发起。 */
-export function hasOngoingTrade(trades: Trade[], listingId: string): boolean {
+/** 同一商品是否已有指定状态的交易（进行中/已完成判断共用）。 */
+function hasTradeWithStatus(trades: Trade[], listingId: string, status: string): boolean {
   for (let i = 0; i < trades.length; i++) {
-    if (trades[i].listingId === listingId && trades[i].status === TRADE_ONGOING) {
+    if (trades[i].listingId === listingId && trades[i].status === status) {
       return true;
     }
   }
   return false;
+}
+
+/** 同一商品已有进行中交易时不再重复发起。 */
+export function hasOngoingTrade(trades: Trade[], listingId: string): boolean {
+  return hasTradeWithStatus(trades, listingId, TRADE_ONGOING);
+}
+
+/** 同一商品已有已完成交易时不可再发起（避免一件商品被重复卖出）。 */
+export function hasFinishedTrade(trades: Trade[], listingId: string): boolean {
+  return hasTradeWithStatus(trades, listingId, TRADE_DONE);
 }
 
 /** 列表展示顺序：存储按时间正序追加，这里倒序让最新发起的排最前；返回新数组不改入参。 */

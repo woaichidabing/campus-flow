@@ -3,7 +3,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
-import { createTrade, hasOngoingTrade, formatTradeTime } from '../service/TradeFlow';
+import { createTrade, hasOngoingTrade, hasFinishedTrade, formatTradeTime } from '../service/TradeFlow';
 import { shareText } from '../service/ShareFlow';
 import { buildMessage } from '../service/MessageFlow';
 import { MSG_CREATED } from '../model/Message';
@@ -18,10 +18,19 @@ export struct DetailPage {
   @StorageProp('detailId') detailId: string = '';
   @State item: Listing | null = null;
   @StorageLink('detailFav') fav: boolean = false;
+  /** 该商品是否已有已完成交易（不可再发起） */
+  @State sold: boolean = false;
+  /** 交易状态变化后回到本页需重算「已售出」，否则按钮仍可点 */
+  @StorageProp('tradeVersion') @Watch('reload') tradeVersion: number = 0;
 
   aboutToAppear(): void {
+    this.reload();
+  }
+
+  reload(): void {
     this.item = AppStore.get().getListing(this.detailId);
     if (this.item !== null) {
+      this.sold = hasFinishedTrade(AppStore.get().listTrades(), this.item.id);
       AppStorage.setOrCreate('detailFav', AppStore.get().isFavorite(this.item.id));
     }
   }
@@ -56,7 +65,7 @@ export struct DetailPage {
     return sellerNameOf(this.item !== null ? this.item.sellerId : '');
   }
 
-  /** 立即联系：生成一条进行中的交易并进入交易管理；本人商品与重复发起都拦下。 */
+  /** 立即联系：生成一条进行中的交易并进入交易管理；本人商品、已完成与重复发起都拦下。 */
   private contactSeller(): void {
     const item = this.item;
     if (item === null) {
@@ -67,6 +76,11 @@ export struct DetailPage {
       return;
     }
     const store = AppStore.get();
+    if (hasFinishedTrade(store.listTrades(), item.id)) {
+      this.sold = true;
+      promptAction.showToast({ message: '该商品已交易完成', duration: 1500 });
+      return;
+    }
     if (hasOngoingTrade(store.listTrades(), item.id)) {
       promptAction.showToast({ message: '交易已在进行中', duration: 1500 });
       this.pathStack.pushPath({ name: 'trade' });
@@ -257,7 +271,7 @@ export struct DetailPage {
             PillButton({ label: this.fav ? '已收藏' : '收藏', kind: 'outline', onTap: () => { this.toggleFav(); } })
           }.width(110)
           Column() {
-            PillButton({ label: '立即联系', kind: 'primary', onTap: () => {
+            PillButton({ label: this.sold ? '已售出' : '立即联系', kind: this.sold ? 'disabled' : 'primary', onTap: () => {
               this.contactSeller();
             } })
           }.layoutWeight(1)

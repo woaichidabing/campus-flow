@@ -1,4 +1,4 @@
-import { createTrade, bookTrade, completeTrade, hasOngoingTrade, formatTradeTime, newestFirst } from '../entry/src/main/ets/service/TradeFlow';
+import { createTrade, bookTrade, completeTrade, hasOngoingTrade, hasFinishedTrade, formatTradeTime, newestFirst } from '../entry/src/main/ets/service/TradeFlow';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 import { Trade } from '../entry/src/main/ets/model/Trade';
 
@@ -63,6 +63,13 @@ ok(hasOngoingTrade([t1], 'L900') === true, 'ongoing same listing blocks');
 ok(hasOngoingTrade([t3], 'L900') === false, 'completed does not block');
 ok(hasOngoingTrade([t1], 'L001') === false, 'other listing not blocked');
 ok(hasOngoingTrade([], 'L900') === false, 'empty safe');
+
+// 交易已完成的商品不可再发起（避免同一商品被重复卖出）
+ok(hasFinishedTrade([t3], 'L900') === true, 'completed same listing blocks');
+ok(hasFinishedTrade([t1], 'L900') === false, 'ongoing does not count as finished');
+ok(hasFinishedTrade([t3], 'L001') === false, 'other listing not affected');
+ok(hasFinishedTrade([], 'L900') === false, 'empty safe');
+ok(hasFinishedTrade([t1, t3], 'L900') === true, 'mixed list still detects finished');
 
 // 列表顺序：最新发起的排最前（存储按时间正序追加），不改入参
 function lite(id: string): Trade {

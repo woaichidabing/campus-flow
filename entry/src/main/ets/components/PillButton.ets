@@ -1,6 +1,6 @@
 import { Theme } from '../common/Theme';
 
-/** 胶囊主按钮：primary / green / light / outline 四种。 */
+/** 胶囊主按钮：primary / green / light / outline / disabled 五种。 */
 @Component
 export struct PillButton {
   @Prop label: string = '';
@@ -17,6 +17,9 @@ export struct PillButton {
     if (this.kind === 'outline') {
       return Theme.CARD;
     }
+    if (this.kind === 'disabled') {
+      return Theme.FILL;
+    }
     return Theme.PRIMARY;
   }
 
@@ -26,6 +29,9 @@ export struct PillButton {
     }
     if (this.kind === 'outline') {
       return Theme.TEXT_MAIN;
+    }
+    if (this.kind === 'disabled') {
+      return Theme.TEXT_WEAK;
     }
     return Color.White;
   }
