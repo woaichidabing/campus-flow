@@ -7,6 +7,12 @@ import { ensureSeeded, SeedBundle } from './Bootstrap';
 class PreferencesBackend implements StoreBackend {
   private pref: preferences.Preferences | null = null;
   private cache: Map<string, string> = new Map();
+  /**
+   * 写入串行队列：put + flush 是异步的，并发写入时落盘顺序不保证，
+   * 可能把较早的中间态留到最后（清除数据后立刻杀进程就只剩半截种子）。
+   * 串行后最终落盘值恒等于最后一次写入。
+   */
+  private queue: Promise<void> = Promise.resolve();
 
   async init(context: Context): Promise<void> {
     this.pref = await preferences.getPreferences(context, 'campus_flow');
@@ -26,13 +32,17 @@ class PreferencesBackend implements StoreBackend {
 
   write(key: string, value: string): void {
     this.cache.set(key, value);
-    if (this.pref !== null) {
-      this.pref.put(key, value).then(() => {
-        return this.pref?.flush();
-      }).catch(() => {
-        // 落盘失败保留内存缓存，下次写入重试
-      });
+    const pref = this.pref;
+    if (pref === null) {
+      return;
     }
+    this.queue = this.queue.then(() => {
+      return pref.put(key, value);
+    }).then(() => {
+      return pref.flush();
+    }).catch(() => {
+      // 落盘失败保留内存缓存，下次写入重试
+    });
   }
 }
 

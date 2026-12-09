@@ -32,9 +32,7 @@ export function lastStepTime(trade: Trade): string {
  */
 export function ensureSeeded(store: LocalStore, seed: SeedBundle): void {
   if (store.listListings().length === 0) {
-    for (const s of seed.listings) {
-      store.addListing(s);
-    }
+    store.addListings(seed.listings);
   }
   for (const it of store.listListings()) {
     // 仅种子商品重绑打包图；用户发布的商品保留自己的本地图片 URI

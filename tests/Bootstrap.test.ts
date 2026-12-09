@@ -1,5 +1,5 @@
 import { ensureSeeded, lastStepTime, SeedBundle } from '../entry/src/main/ets/service/Bootstrap';
-import { LocalStore, MemoryBackend } from '../entry/src/main/ets/service/LocalStore';
+import { LocalStore, MemoryBackend, StoreBackend } from '../entry/src/main/ets/service/LocalStore';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 import { Trade, TradeStep, TRADE_DONE, TRADE_ONGOING, STEP_DONE, STEP_CURRENT, STEP_TODO } from '../entry/src/main/ets/model/Trade';
 import { MSG_CREATED, MSG_DONE } from '../entry/src/main/ets/model/Message';
@@ -114,5 +114,27 @@ ok(s3.listMessages().length === 2 && s3.listMessages()[0].read === true, 'backfi
 // 6. lastStepTime：取最后一个带时间的节点；全空返回空串
 ok(lastStepTime(makeTrade('T8', TRADE_ONGOING, ['12-01 10:00', '12-01 10:05', '', ''])) === '12-01 10:05', 'last non-empty step time');
 ok(lastStepTime(makeTrade('T9', TRADE_ONGOING, ['', '', '', ''])) === '', 'no time -> empty string');
+
+// 7. 播种只落一次 listings：逐条写入会在「清除数据后立刻杀进程」时把中间态落盘
+class CountingBackend implements StoreBackend {
+  data: Map<string, string> = new Map();
+  writes: Map<string, number> = new Map();
+
+  read(key: string): string | null {
+    const v = this.data.get(key);
+    return v === undefined ? null : v;
+  }
+
+  write(key: string, value: string): void {
+    this.data.set(key, value);
+    this.writes.set(key, (this.writes.get(key) ?? 0) + 1);
+  }
+}
+
+const cb = new CountingBackend();
+const s4 = new LocalStore(cb);
+ensureSeeded(s4, seed);
+ok(cb.writes.get('listings') === 1, 'seed listings written in one batch');
+ok(s4.listListings().length === 2, 'batch seed keeps every listing');
 
 console.log('BOOTSTRAP TESTS PASSED · ' + n + ' assertions');

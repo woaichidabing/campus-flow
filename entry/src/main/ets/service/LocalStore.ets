@@ -77,6 +77,14 @@ export class LocalStore {
     this.saveListings();
   }
 
+  /** 批量写入：只落盘一次，避免逐条写入时进程被杀把中间态留在本地。 */
+  addListings(items: Listing[]): void {
+    for (const item of items) {
+      this.listings.push(item);
+    }
+    this.saveListings();
+  }
+
   listListings(): Listing[] {
     return this.listings.slice();
   }
