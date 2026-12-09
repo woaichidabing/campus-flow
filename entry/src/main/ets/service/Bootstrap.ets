@@ -11,8 +11,8 @@ import { buildMessage } from './MessageFlow';
 export interface SeedBundle {
   listings: Listing[];
   trades: Trade[];
-  /** 按商品 id 重绑图片：资源 id 跨构建失效，持久化里的 images 不可信 */
-  imagesOf: (id: string) => Resource[];
+  /** 按商品 id 重绑图片：资源 id 跨构建失效，持久化里的 images 不可信；非种子商品返回空数组 */
+  imagesOf: (id: string) => ResourceStr[];
 }
 
 /** 交易时间线里最后一个带时间的节点文案，作为消息时间。 */
@@ -37,7 +37,11 @@ export function ensureSeeded(store: LocalStore, seed: SeedBundle): void {
     }
   }
   for (const it of store.listListings()) {
-    it.images = seed.imagesOf(it.id);
+    // 仅种子商品重绑打包图；用户发布的商品保留自己的本地图片 URI
+    const imgs = seed.imagesOf(it.id);
+    if (imgs.length > 0) {
+      it.images = imgs;
+    }
   }
   if (store.listTrades().length === 0) {
     for (const t of seed.trades) {

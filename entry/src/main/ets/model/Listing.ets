@@ -12,7 +12,8 @@ export interface Listing {
   campus: string;
   meetupLocation: string;
   sellerId: string;
-  images: Resource[];
+  /** 商品图：种子商品用打包资源（Resource），用户发布用本地图片 URI（string） */
+  images: ResourceStr[];
   createdAt: string;
   status: string;
 }

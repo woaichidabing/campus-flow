@@ -45,7 +45,8 @@ const seed: SeedBundle = {
     makeTrade('T1', TRADE_DONE, ['12-01 10:00', '12-01 10:05', '12-02 09:00', '12-02 09:30']),
     makeTrade('T2', TRADE_ONGOING, ['12-03 10:00', '12-03 10:05', '', ''])
   ],
-  imagesOf: (id: string): Resource[] => ['img-' + id] as unknown as Resource[]
+  // 与真实实现同契约：只有种子商品的 id 才返回图片，非种子商品返回空数组
+  imagesOf: (id: string): ResourceStr[] => (id === 'L1' || id === 'L2') ? (['img-' + id] as unknown as ResourceStr[]) : []
 };
 
 function newStore(): LocalStore {
@@ -75,7 +76,9 @@ ok(s1.listListings().length === 2 && s1.listTrades().length === 2 && s1.listMess
 
 // 4. 用户数据不被覆盖
 const s2 = newStore();
-s2.addListing(makeListing('L99'));
+const mine = makeListing('L99');
+mine.images = ['file:///data/storage/el2/base/files/img_1.jpg'] as unknown as ResourceStr[];
+s2.addListing(mine);
 s2.addTrade(makeTrade('T99', TRADE_ONGOING, ['12-05 10:00', '12-05 10:01', '', '']));
 s2.addMessage({
   id: 'MX',
@@ -90,6 +93,11 @@ ensureSeeded(s2, seed);
 ok(s2.listListings().length === 1 && s2.listListings()[0].id === 'L99', 'existing listings kept');
 ok(s2.listTrades().length === 1 && s2.listTrades()[0].id === 'T99', 'existing trades kept');
 ok(s2.listMessages().length === 1 && s2.listMessages()[0].id === 'MX', 'existing messages kept');
+
+// 4b. 用户自己发布的商品图片（本地 URI）不被种子的图片重绑清掉
+const kept = s2.listListings()[0].images;
+ok(kept.length === 1, 'user images not cleared by rebind');
+ok((kept[0] as unknown as string) === 'file:///data/storage/el2/base/files/img_1.jpg', 'user image uri preserved');
 
 // 5. 清除后重新播种（设置页「清除本地数据」语义）
 const s3 = newStore();

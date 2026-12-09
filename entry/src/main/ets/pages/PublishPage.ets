@@ -1,7 +1,11 @@
 import { promptAction } from '@kit.ArkUI';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
+import { appendImages, removeImageAt, MAX_IMAGES } from '../service/PublishFlow';
 import { CURRENT_USER_ID, DEFAULT_CAMPUS, DEFAULT_MEETUP } from '../data/SeedData';
 import { CATEGORIES } from '../data/Categories';
 import { NavBar } from '../components/NavBar';
@@ -19,6 +23,47 @@ export struct PublishPage {
   @State descText: string = '';
   @State category: string = '';
   @State condition: string = '';
+  /** 已选图片的本地 URI（复制到应用沙箱，重启后仍可读） */
+  @State images: string[] = [];
+
+  /** 打开系统相册选图：选中后复制到应用沙箱 filesDir，避免临时授权 URI 失效。 */
+  private async pickImages(): Promise<void> {
+    const room = MAX_IMAGES - this.images.length;
+    if (room <= 0) {
+      promptAction.showToast({ message: '最多只能添加 ' + MAX_IMAGES + ' 张', duration: 1500 });
+      return;
+    }
+    try {
+      const opt = new photoAccessHelper.PhotoSelectOptions();
+      opt.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      opt.maxSelectNumber = room;
+      const picker = new photoAccessHelper.PhotoViewPicker();
+      const res = await picker.select(opt);
+      const uris: string[] = res.photoUris;
+      if (uris.length === 0) {
+        return;
+      }
+      const ctx = getContext(this) as common.UIAbilityContext;
+      const saved: string[] = [];
+      for (let i = 0; i < uris.length; i++) {
+        const dest = ctx.filesDir + '/pub_' + Date.now().toString() + '_' + i.toString() + '.jpg';
+        const file = fs.openSync(uris[i], fs.OpenMode.READ_ONLY);
+        try {
+          fs.copyFileSync(file.fd, dest);
+        } finally {
+          fs.closeSync(file);
+        }
+        saved.push(fileUri.getUriFromPath(dest));
+      }
+      this.images = appendImages(this.images, saved, MAX_IMAGES);
+    } catch (e) {
+      promptAction.showToast({ message: '选图失败，请重试', duration: 1500 });
+    }
+  }
+
+  private removeImage(index: number): void {
+    this.images = removeImageAt(this.images, index);
+  }
 
   private pick(range: string[], current: string, onPick: (v: string) => void): void {
     TextPickerDialog.show({
@@ -57,7 +102,7 @@ export struct PublishPage {
       campus: DEFAULT_CAMPUS,
       meetupLocation: DEFAULT_MEETUP,
       sellerId: CURRENT_USER_ID,
-      images: [],
+      images: this.images,
       createdAt: '刚刚',
       status: '在售'
     };
@@ -81,18 +126,58 @@ export struct PublishPage {
         NavBar({ title: '发布闲置', onBack: () => { this.pathStack.pop(); } })
         Scroll() {
           Column({ space: 12 }) {
-            // 虚线上传区
+            // 虚线上传区：无图时是入口，有图时是缩略图行（点缩略图移除、点「+」继续添加）
             Column({ space: 8 }) {
-              SymbolGlyph($r('sys.symbol.camera'))
-                .fontSize(28)
-                .fontColor([Theme.PRIMARY])
-                .renderingStrategy(SymbolRenderingStrategy.SINGLE)
-              Text('添加图片')
-                .fontSize(14)
-                .fontColor(Theme.TEXT_MAIN)
-              Text('（最多9张）')
-                .fontSize(11)
-                .fontColor(Theme.TEXT_WEAK)
+              if (this.images.length === 0) {
+                SymbolGlyph($r('sys.symbol.camera'))
+                  .fontSize(28)
+                  .fontColor([Theme.PRIMARY])
+                  .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+                Text('添加图片')
+                  .fontSize(14)
+                  .fontColor(Theme.TEXT_MAIN)
+                Text('（最多9张）')
+                  .fontSize(11)
+                  .fontColor(Theme.TEXT_WEAK)
+              } else {
+                Scroll() {
+                  Row({ space: 8 }) {
+                    ForEach(this.images, (uri: string, index: number) => {
+                      Image(uri)
+                        .width(88)
+                        .height(88)
+                        .borderRadius(Theme.R_CHIP)
+                        .objectFit(ImageFit.Cover)
+                        .onClick(() => {
+                          this.removeImage(index);
+                        })
+                    }, (uri: string) => uri)
+                    if (this.images.length < MAX_IMAGES) {
+                      Column() {
+                        SymbolGlyph($r('sys.symbol.plus'))
+                          .fontSize(22)
+                          .fontColor([Theme.TEXT_WEAK])
+                          .renderingStrategy(SymbolRenderingStrategy.SINGLE)
+                      }
+                      .width(88)
+                      .height(88)
+                      .borderRadius(Theme.R_CHIP)
+                      .backgroundColor(Theme.FILL)
+                      .justifyContent(FlexAlign.Center)
+                      .onClick(() => {
+                        this.pickImages();
+                      })
+                    }
+                  }
+                }
+                .scrollable(ScrollDirection.Horizontal)
+                .scrollBar(BarState.Off)
+                .width('100%')
+
+                Text('已选 ' + this.images.length + ' 张 · 点图片可移除')
+                  .fontSize(11)
+                  .fontColor(Theme.TEXT_WEAK)
+              }
             }
             .width('100%')
             .height(120)
@@ -101,7 +186,9 @@ export struct PublishPage {
             .backgroundColor('#F7FAFF')
             .border({ width: 1, color: '#C9D8F2', style: BorderStyle.Dashed })
             .onClick(() => {
-              promptAction.showToast({ message: '图片上传后续开发', duration: 1200 });
+              if (this.images.length === 0) {
+                this.pickImages();
+              }
             })
 
             Column({ space: 4 }) {

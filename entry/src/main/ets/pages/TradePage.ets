@@ -6,7 +6,6 @@ import { filterTrades } from '../service/Query';
 import { bookTrade, completeTrade, formatTradeTime, newestFirst } from '../service/TradeFlow';
 import { buildMessage } from '../service/MessageFlow';
 import { MSG_BOOKED, MSG_DONE } from '../model/Message';
-import { seedImagesOf } from '../data/SeedData';
 import { NavBar } from '../components/NavBar';
 import { TimelineItem } from '../components/TimelineItem';
 
@@ -128,12 +127,21 @@ export struct TradePage {
     .justifyContent(FlexAlign.Center)
   }
 
+  /** 交易商品封面：优先用商品自己的图（种子资源或用户上传的本地 URI），没有则占位图标。 */
+  private coverOf(t: Trade): ResourceStr | null {
+    const it = AppStore.get().getListing(t.listingId);
+    if (it !== null && it.images.length > 0) {
+      return it.images[0];
+    }
+    return null;
+  }
+
   // 商品卡只读入参、不读 @State，可安全用带参 builder
   @Builder
   goodsCard(t: Trade) {
     Row({ space: 12 }) {
-      if (seedImagesOf(t.listingId).length > 0) {
-        Image(seedImagesOf(t.listingId)[0])
+      if (this.coverOf(t) !== null) {
+        Image(this.coverOf(t) as ResourceStr)
           .width(64)
           .height(64)
           .borderRadius(Theme.R_CARD)

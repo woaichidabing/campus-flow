@@ -23,7 +23,7 @@ export function sellerNameOf(id: string): string {
  * 按 id 取种子图。Resource 含编译期资源 id，跨构建会失效，
  * 故持久化数据里的 images 不可信，启动时一律用本函数重新绑定。
  */
-export function seedImagesOf(id: string): Resource[] {
+export function seedImagesOf(id: string): ResourceStr[] {
   for (const s of SEED_LISTINGS) {
     if (s.id === id) {
       return s.images;
