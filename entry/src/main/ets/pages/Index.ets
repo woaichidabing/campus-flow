@@ -19,6 +19,9 @@ import { MessagePage } from './MessagePage';
 import { VerifyPage } from './VerifyPage';
 import { SettingsPage } from './SettingsPage';
 import { AddressPage } from './AddressPage';
+import { LoginPage } from './LoginPage';
+import { RegisterPage } from './RegisterPage';
+import { CloudStore } from '../service/CloudStore';
 import { unreadCount } from '../service/MessageFlow';
 import { DEFAULT_CAMPUS } from '../data/Campus';
 
@@ -55,12 +58,16 @@ struct Index {
   @StorageProp('jumpHomeTick') @Watch('onJumpHome') jumpHomeTick: number = 0;
   @StorageProp('campusVersion') @Watch('reloadCampus') campusVersion: number = 0;
   @StorageProp('msgVersion') @Watch('reloadUnread') msgVersion: number = 0;
+  /** 离线标记：断网时顶部提示并禁止写操作，缓存照常可读 */
+  @StorageProp('offline') offline: boolean = false;
   pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.reload();
     this.reloadCampus();
     this.reloadUnread();
+    // 数据已上云：启动时拉一次，失败时保留本地缓存并进入离线只读
+    CloudStore.syncAll();
   }
 
   onJumpHome(): void {
@@ -129,6 +136,10 @@ struct Index {
       SettingsPage({ pathStack: this.pathStack })
     } else if (name === 'address') {
       AddressPage({ pathStack: this.pathStack })
+    } else if (name === 'login') {
+      LoginPage({ pathStack: this.pathStack })
+    } else if (name === 'register') {
+      RegisterPage({ pathStack: this.pathStack })
     }
   }
 
@@ -376,7 +387,19 @@ struct Index {
 
   build() {
     Navigation(this.pathStack) {
-      Stack({ alignContent: Alignment.Bottom }) {
+      Column() {
+        if (this.offline) {
+          Row() {
+            Text('离线模式 · 仅可浏览，发布与交易操作已暂停')
+              .fontSize(12)
+              .fontColor(Theme.ORANGE)
+          }
+          .width('100%')
+          .height(32)
+          .justifyContent(FlexAlign.Center)
+          .backgroundColor(Theme.ORANGE_LIGHT)
+        }
+        Stack({ alignContent: Alignment.Bottom }) {
         if (this.currentTab === 0) {
           this.homeScroll()
         } else if (this.currentTab === 1) {
@@ -415,8 +438,11 @@ struct Index {
         })
       }
       .width('100%')
-      .height('100%')
+      .layoutWeight(1)
       .backgroundColor(Theme.BG)
+      }
+      .width('100%')
+      .height('100%')
     }
     .navDestination(this.routeMap)
     .hideTitleBar(true)

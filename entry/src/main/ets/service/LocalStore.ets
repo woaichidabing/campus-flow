@@ -10,6 +10,8 @@ import { Message } from '../model/Message';
 export interface StoreBackend {
   read(key: string): string | null;
   write(key: string, value: string): void;
+  /** 可选：按需把某个键从持久化读进内存（账号作用域键在登录后才出现）。 */
+  preload?(key: string): Promise<void>;
 }
 
 export class MemoryBackend implements StoreBackend {
@@ -89,6 +91,36 @@ export class LocalStore {
     return this.listings.slice();
   }
 
+  /** 整体替换商品缓存（云端同步后覆盖本地视图），只落盘一次。 */
+  replaceListings(items: Listing[]): void {
+    this.listings = items.slice();
+    this.saveListings();
+  }
+
+  /** 整体替换收藏 id（云端同步后覆盖），保持收藏先后顺序。 */
+  replaceFavorites(ids: string[]): void {
+    this.favorites = ids.slice();
+    this.backend.write(KEY_FAVORITES, JSON.stringify(this.favorites));
+  }
+
+  /** 整体替换求购缓存。 */
+  replaceDemands(items: Demand[]): void {
+    this.demands = items.slice();
+    this.backend.write(KEY_DEMANDS, JSON.stringify(this.demands));
+  }
+
+  /** 整体替换交易缓存。 */
+  replaceTrades(items: Trade[]): void {
+    this.trades = items.slice();
+    this.backend.write(KEY_TRADES, JSON.stringify(this.trades));
+  }
+
+  /** 整体替换消息缓存。 */
+  replaceMessages(items: Message[]): void {
+    this.messages = items.slice();
+    this.backend.write(KEY_MESSAGES, JSON.stringify(this.messages));
+  }
+
   getListing(id: string): Listing | null {
     for (const item of this.listings) {
       if (item.id === id) {
@@ -165,22 +197,33 @@ export class LocalStore {
     this.backend.write(key, value);
   }
 
+  /** 当前账号作用域：校区与常用地点按账号私有，未登录为空作用域。 */
+  private scope: string = '';
+
+  setScope(uid: string): void {
+    this.scope = uid;
+  }
+
+  private scopedKey(key: string): string {
+    return this.scope.length > 0 ? key + '_' + this.scope : key;
+  }
+
   /** 当前校区；未设置返回空串，由调用方回落到默认校区。 */
   getCampus(): string {
-    return this.readText(KEY_CAMPUS);
+    return this.readText(this.scopedKey(KEY_CAMPUS));
   }
 
   setCampus(name: string): void {
-    this.writeText(KEY_CAMPUS, name);
+    this.writeText(this.scopedKey(KEY_CAMPUS), name);
   }
 
   /** 常用面交地点；未选过返回空串。 */
   getMeetupSpot(): string {
-    return this.readText(KEY_MEETUP_SPOT);
+    return this.readText(this.scopedKey(KEY_MEETUP_SPOT));
   }
 
   setMeetupSpot(name: string): void {
-    this.writeText(KEY_MEETUP_SPOT, name);
+    this.writeText(this.scopedKey(KEY_MEETUP_SPOT), name);
   }
 
   addMessage(message: Message): void {
@@ -224,7 +267,7 @@ export class LocalStore {
     this.backend.write(KEY_DEMANDS, JSON.stringify(this.demands));
     this.backend.write(KEY_TRADES, JSON.stringify(this.trades));
     this.backend.write(KEY_MESSAGES, JSON.stringify(this.messages));
-    this.writeText(KEY_CAMPUS, '');
-    this.writeText(KEY_MEETUP_SPOT, '');
+    this.writeText(this.scopedKey(KEY_CAMPUS), '');
+    this.writeText(this.scopedKey(KEY_MEETUP_SPOT), '');
   }
 }

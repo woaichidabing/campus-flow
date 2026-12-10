@@ -1,6 +1,8 @@
 import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { AppStore } from '../service/AppStore';
+import { CloudStore } from '../service/CloudStore';
+import { DemandInput } from '../service/CloudFlow';
 import { buildDemand, extractCategory, mergeWantText, WantForm } from '../service/Extract';
 import { DEFAULT_CAMPUS } from '../data/SeedData';
 import { NavBar } from '../components/NavBar';
@@ -18,27 +20,59 @@ export struct WantPage {
   @State minText: string = '';
   @State maxText: string = '';
   @State condition: string = '不限';
+  @State busy: boolean = false;
+  @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageProp('offline') offline: boolean = false;
 
   private mergedText(): string {
     return mergeWantText(this.wantText, this.otherText);
   }
 
-  private submit(): void {
+  private async submit(): Promise<void> {
+    if (this.busy) {
+      return;
+    }
     if (this.wantText.trim().length === 0) {
       promptAction.showToast({ message: '请填写想买的内容', duration: 1200 });
       return;
     }
+    if (this.offline) {
+      promptAction.showToast({ message: '离线模式下不能发布，请联网后重试', duration: 1800 });
+      return;
+    }
+    if (!this.isLoggedIn) {
+      promptAction.showToast({ message: '请先登录', duration: 1500 });
+      this.pathStack.pushPath({ name: 'login' });
+      return;
+    }
+    const campus = AppStore.get().getCampus();
     const form: WantForm = {
       text: this.wantText,
       other: this.otherText,
       minText: this.minText,
       maxText: this.maxText,
       condition: this.condition,
-      campus: DEFAULT_CAMPUS
+      campus: campus.length > 0 ? campus : DEFAULT_CAMPUS
     };
-    const demand = buildDemand(form, 'D' + Date.now().toString());
-    AppStore.get().addDemand(demand);
-    AppStorage.setOrCreate('matchDemandId', demand.id);
+    // 复用本地提取逻辑得到结构化字段，发布与匹配口径保持一致
+    const demand = buildDemand(form, 'D');
+    const input: DemandInput = {
+      text: demand.text,
+      category: demand.category,
+      budget: demand.budget === null ? '' : demand.budget,
+      budgetMin: demand.budgetMin === undefined ? 0 : demand.budgetMin,
+      condition: demand.condition,
+      campus: demand.campus
+    };
+    this.busy = true;
+    const err = await CloudStore.publishDemand(input);
+    this.busy = false;
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
+    const last = AppStore.get().lastDemand();
+    AppStorage.setOrCreate('matchDemandId', last === null ? '' : last.id);
     promptAction.showToast({ message: '求购已发布', duration: 1200 });
     this.pathStack.pushPath({ name: 'match' });
   }

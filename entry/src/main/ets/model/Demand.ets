@@ -9,6 +9,12 @@ export interface Demand {
   budgetMin?: number;
   condition: string;
   campus: string;
+  /** 云端返回：发布者 uid（本地种子无此字段） */
+  ownerId?: string;
+  /** 云端返回：发布者昵称 */
+  ownerName?: string;
+  /** 云端返回：发布时间文案 */
+  createdAt?: string;
 }
 
 /** 匹配结果：总分 0-100 + 可核对理由。 */

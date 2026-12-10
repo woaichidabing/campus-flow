@@ -3,10 +3,11 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { Theme } from '../common/Theme';
-import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
+import { CloudStore } from '../service/CloudStore';
+import { ListingInput } from '../service/CloudFlow';
 import { appendImages, removeImageAt, MAX_IMAGES } from '../service/PublishFlow';
-import { CURRENT_USER_ID, DEFAULT_CAMPUS, DEFAULT_MEETUP } from '../data/SeedData';
+import { DEFAULT_CAMPUS, DEFAULT_MEETUP } from '../data/SeedData';
 import { CATEGORIES } from '../data/Categories';
 import { NavBar } from '../components/NavBar';
 import { FormRow } from '../components/FormRow';
@@ -25,6 +26,9 @@ export struct PublishPage {
   @State condition: string = '';
   /** 已选图片的本地 URI（复制到应用沙箱，重启后仍可读） */
   @State images: string[] = [];
+  @State busy: boolean = false;
+  @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageProp('offline') offline: boolean = false;
 
   /** 打开系统相册选图：选中后复制到应用沙箱 filesDir，避免临时授权 URI 失效。 */
   private async pickImages(): Promise<void> {
@@ -78,7 +82,10 @@ export struct PublishPage {
     });
   }
 
-  private submit(): void {
+  private async submit(): Promise<void> {
+    if (this.busy) {
+      return;
+    }
     const price = Number(this.priceText);
     if (this.titleText.trim().length === 0) {
       promptAction.showToast({ message: '请填写商品标题', duration: 1200 });
@@ -92,22 +99,34 @@ export struct PublishPage {
       promptAction.showToast({ message: '请选择分类和成色', duration: 1200 });
       return;
     }
-    const item: Listing = {
-      id: 'L' + Date.now().toString(),
+    if (this.offline) {
+      promptAction.showToast({ message: '离线模式下不能发布，请联网后重试', duration: 1800 });
+      return;
+    }
+    if (!this.isLoggedIn) {
+      promptAction.showToast({ message: '请先登录', duration: 1500 });
+      this.pathStack.pushPath({ name: 'login' });
+      return;
+    }
+    const campus = AppStore.get().getCampus();
+    const meetup = AppStore.get().getMeetupSpot();
+    const input: ListingInput = {
       title: this.titleText.trim(),
       category: this.category,
       price: price,
       description: this.descText.trim().length > 0 ? this.descText.trim() : '卖家很懒，什么都没写。',
       condition: this.condition,
-      campus: DEFAULT_CAMPUS,
-      meetupLocation: DEFAULT_MEETUP,
-      sellerId: CURRENT_USER_ID,
-      images: this.images,
-      createdAt: '刚刚',
-      status: '在售'
+      campus: campus.length > 0 ? campus : DEFAULT_CAMPUS,
+      meetupLocation: meetup.length > 0 ? meetup : DEFAULT_MEETUP,
+      images: this.images
     };
-    AppStore.get().addListing(item);
-    AppStore.bump();
+    this.busy = true;
+    const err = await CloudStore.publishListing(input);
+    this.busy = false;
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     promptAction.showToast({ message: '发布成功', duration: 1200 });
     this.pathStack.pop();
   }
@@ -248,7 +267,11 @@ export struct PublishPage {
         .align(Alignment.Top)
 
         Column() {
-          PillButton({ label: '发布', kind: 'primary', onTap: () => { this.submit(); } })
+          PillButton({
+            label: this.busy ? '发布中…' : '发布',
+            kind: this.busy ? 'disabled' : 'primary',
+            onTap: () => { this.submit(); }
+          })
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 10, bottom: 14 })

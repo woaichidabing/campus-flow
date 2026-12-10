@@ -20,6 +20,10 @@ export interface Trade {
   /** '进行中' | '已完成' */
   status: string;
   steps: TradeStep[];
+  /** 云端返回：买家 uid（本地种子无此字段） */
+  buyerId?: string;
+  /** 云端返回：卖家 uid（本地种子无此字段） */
+  sellerId?: string;
 }
 
 /** 交易状态常量：页面与纯函数共用，避免散落字面量。 */

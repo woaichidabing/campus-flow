@@ -3,6 +3,7 @@ import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { Demand } from '../model/Demand';
 import { AppStore } from '../service/AppStore';
+import { CloudStore } from '../service/CloudStore';
 import { pickFavorites, PAGE_SIZE } from '../service/Query';
 import { NavBar } from '../components/NavBar';
 import { ProductRow } from '../components/ProductRow';
@@ -17,6 +18,8 @@ export struct FavoritesPage {
   @State demands: Demand[] = [];
   @State shown: number = PAGE_SIZE;
   @StorageProp('favVersion') @Watch('reload') favVersion: number = 0;
+  @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageProp('offline') offline: boolean = false;
 
   aboutToAppear(): void {
     this.reload();
@@ -28,9 +31,21 @@ export struct FavoritesPage {
     this.demands = ds.slice().reverse();
   }
 
-  private toggleFav(id: string): void {
-    AppStore.get().toggleFavorite(id);
-    AppStore.bumpFav();
+  private async toggleFav(id: string): Promise<void> {
+    if (this.offline) {
+      promptAction.showToast({ message: '离线模式下不能操作，请联网后重试', duration: 1800 });
+      return;
+    }
+    if (!this.isLoggedIn) {
+      promptAction.showToast({ message: '请先登录', duration: 1500 });
+      this.pathStack.pushPath({ name: 'login' });
+      return;
+    }
+    const err = await CloudStore.toggleFavorite(id);
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     promptAction.showToast({ message: '已取消收藏', duration: 1200 });
     this.reload();
   }

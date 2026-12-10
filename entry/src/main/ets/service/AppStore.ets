@@ -1,7 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { LocalStore, StoreBackend } from './LocalStore';
-import { SEED_LISTINGS, SEED_TRADES, seedImagesOf } from '../data/SeedData';
-import { ensureSeeded, SeedBundle } from './Bootstrap';
+import { Session } from './Session';
 
 /** Preferences 后端：内存缓存同步读写 + 异步落盘，保持 LocalStore 纯同步可测。 */
 class PreferencesBackend implements StoreBackend {
@@ -16,7 +15,10 @@ class PreferencesBackend implements StoreBackend {
 
   async init(context: Context): Promise<void> {
     this.pref = await preferences.getPreferences(context, 'campus_flow');
-    const keys: string[] = ['listings', 'favorites', 'demands', 'trades', 'messages', 'campus', 'meetupSpot'];
+    const keys: string[] = [
+      'listings', 'favorites', 'demands', 'trades', 'messages', 'campus', 'meetupSpot',
+      'session_token', 'session_account'
+    ];
     for (const k of keys) {
       const v = await this.pref.get(k, '');
       if (typeof v === 'string' && v.length > 0) {
@@ -28,6 +30,18 @@ class PreferencesBackend implements StoreBackend {
   read(key: string): string | null {
     const v = this.cache.get(key);
     return v === undefined ? null : v;
+  }
+
+  /** 账号作用域键（campus_<uid> 等）在登录后才出现，按需从 Preferences 读进内存。 */
+  async preload(key: string): Promise<void> {
+    const pref = this.pref;
+    if (pref === null || this.cache.has(key)) {
+      return;
+    }
+    const v = await pref.get(key, '');
+    if (typeof v === 'string' && v.length > 0) {
+      this.cache.set(key, v);
+    }
   }
 
   write(key: string, value: string): void {
@@ -46,33 +60,24 @@ class PreferencesBackend implements StoreBackend {
   }
 }
 
-/** 应用级存储单例：启动时初始化并注入种子数据。 */
+/**
+ * 应用级单例：本地缓存（LocalStore）+ 登录态（Session）+ 跨页面变更通知。
+ *
+ * 数据源已上云：本地只做缓存，断网时页面读缓存、禁止写操作；
+ * 不再播种本地种子，避免未登录浏览时看到与云端不一致的假数据。
+ */
 export class AppStore {
   private static instance: LocalStore | null = null;
-
-  /** 注入用种子：真实数据源在 AppStore，播种逻辑在 Bootstrap（纯函数，可单测）。 */
-  private static seed(): SeedBundle {
-    return { listings: SEED_LISTINGS, trades: SEED_TRADES, imagesOf: seedImagesOf };
-  }
+  private static sessionInstance: Session | null = null;
+  private static backend: PreferencesBackend | null = null;
 
   static async init(context: Context): Promise<void> {
     const backend = new PreferencesBackend();
     await backend.init(context);
-    const store = new LocalStore(backend);
-    ensureSeeded(store, AppStore.seed());
-    AppStore.instance = store;
-  }
-
-  /** 清除本地数据并恢复初始示例（设置页）：清空全部键后重新播种，再通知各页面刷新。 */
-  static resetToSeed(): void {
-    const store = AppStore.get();
-    store.clearAll();
-    ensureSeeded(store, AppStore.seed());
-    AppStore.bump();
-    AppStore.bumpFav();
-    AppStore.bumpTrade();
-    AppStore.bumpCampus();
-    AppStore.bumpMsg();
+    AppStore.backend = backend;
+    AppStore.instance = new LocalStore(backend);
+    AppStore.sessionInstance = new Session(backend);
+    AppStore.refreshAuthState();
   }
 
   static get(): LocalStore {
@@ -80,6 +85,54 @@ export class AppStore {
       throw new Error('AppStore 尚未初始化');
     }
     return AppStore.instance;
+  }
+
+  static session(): Session {
+    if (AppStore.sessionInstance === null) {
+      throw new Error('Session 尚未初始化');
+    }
+    return AppStore.sessionInstance;
+  }
+
+  /** 把登录态同步到 AppStorage，供各页面 @StorageProp 响应式读取。 */
+  static refreshAuthState(): void {
+    const session = AppStore.session();
+    const account = session.account();
+    const uid = account === null ? '' : account.uid;
+    // 校区与常用地点按账号私有：切换作用域并把该账号的偏好读进内存
+    AppStore.get().setScope(uid);
+    const backend = AppStore.backend;
+    if (backend !== null && uid.length > 0) {
+      backend.preload('campus_' + uid);
+      backend.preload('meetupSpot_' + uid);
+    }
+    AppStorage.setOrCreate('isLoggedIn', session.isLoggedIn());
+    AppStorage.setOrCreate('currentUserName', account === null ? '' : account.name);
+    AppStorage.setOrCreate('currentUserId', account === null ? '' : account.uid);
+    AppStorage.setOrCreate('currentUserPhone', account === null ? '' : account.phone);
+    AppStore.bumpAuth();
+  }
+
+  /** 清空本地缓存（不恢复种子）：用于登出、注销与清除当前账号数据。 */
+  static clearCache(): void {
+    const store = AppStore.get();
+    store.replaceListings([]);
+    store.replaceFavorites([]);
+    store.replaceDemands([]);
+    store.replaceTrades([]);
+    store.replaceMessages([]);
+    AppStore.bump();
+    AppStore.bumpFav();
+    AppStore.bumpTrade();
+    AppStore.bumpMsg();
+  }
+
+  /** 离线标记：断网时页面顶部提示并禁止写操作。 */
+  static setOffline(offline: boolean): void {
+    const cur = AppStorage.get<boolean>('offline') ?? false;
+    if (cur !== offline) {
+      AppStorage.setOrCreate('offline', offline);
+    }
   }
 
   /** 数据变更后通知首页刷新 */
@@ -110,6 +163,12 @@ export class AppStore {
   static bumpMsg(): void {
     const cur = AppStorage.get<number>('msgVersion') ?? 0;
     AppStorage.setOrCreate('msgVersion', cur + 1);
+  }
+
+  /** 登录态变更后通知个人中心、设置页等刷新。 */
+  static bumpAuth(): void {
+    const cur = AppStorage.get<number>('authVersion') ?? 0;
+    AppStorage.setOrCreate('authVersion', cur + 1);
   }
 
   /** 新消息 id：时间戳 + 进程内序号，避免同一毫秒内两条消息撞 id（列表 key 依赖 id 唯一）。 */

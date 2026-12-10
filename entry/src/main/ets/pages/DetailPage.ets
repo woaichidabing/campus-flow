@@ -3,11 +3,10 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
-import { createTrade, hasOngoingTrade, hasFinishedTrade, formatTradeTime } from '../service/TradeFlow';
+import { CloudStore } from '../service/CloudStore';
+import { hasOngoingTrade, hasFinishedTrade } from '../service/TradeFlow';
 import { shareText } from '../service/ShareFlow';
-import { buildMessage } from '../service/MessageFlow';
-import { MSG_CREATED } from '../model/Message';
-import { sellerNameOf, CURRENT_USER_ID } from '../data/SeedData';
+import { sellerNameOf } from '../data/SeedData';
 import { Chip } from '../components/Chip';
 import { PillButton } from '../components/PillButton';
 
@@ -22,6 +21,11 @@ export struct DetailPage {
   @State sold: boolean = false;
   /** 交易状态变化后回到本页需重算「已售出」，否则按钮仍可点 */
   @StorageProp('tradeVersion') @Watch('reload') tradeVersion: number = 0;
+  @StorageProp('favVersion') @Watch('reload') favVersion: number = 0;
+  @StorageProp('isLoggedIn') @Watch('reload') isLoggedIn: boolean = false;
+  @StorageProp('currentUserId') currentUserId: string = '';
+  @StorageProp('offline') offline: boolean = false;
+  @State busy: boolean = false;
 
   aboutToAppear(): void {
     this.reload();
@@ -30,9 +34,23 @@ export struct DetailPage {
   reload(): void {
     this.item = AppStore.get().getListing(this.detailId);
     if (this.item !== null) {
-      this.sold = hasFinishedTrade(AppStore.get().listTrades(), this.item.id);
+      this.sold = this.item.sold === true || hasFinishedTrade(AppStore.get().listTrades(), this.item.id);
       AppStorage.setOrCreate('detailFav', AppStore.get().isFavorite(this.item.id));
     }
+  }
+
+  /** 写操作前置：离线禁写、未登录跳登录。返回 false 表示已拦截。 */
+  private guard(): boolean {
+    if (this.offline) {
+      promptAction.showToast({ message: '离线模式下不能操作，请联网后重试', duration: 1800 });
+      return false;
+    }
+    if (!this.isLoggedIn) {
+      promptAction.showToast({ message: '请先登录', duration: 1500 });
+      this.pathStack.pushPath({ name: 'login' });
+      return false;
+    }
+    return true;
   }
 
   /** 分享：把「标题 + 价格 + 面交地点」复制到剪贴板，方便粘贴到聊天窗口。 */
@@ -50,52 +68,60 @@ export struct DetailPage {
     });
   }
 
-  private toggleFav(): void {
-    if (this.item === null) {
+  private async toggleFav(): Promise<void> {
+    if (this.item === null || this.busy || !this.guard()) {
       return;
     }
     const next = !AppStore.get().isFavorite(this.item.id);
-    AppStore.get().toggleFavorite(this.item.id);
+    this.busy = true;
+    const err = await CloudStore.toggleFavorite(this.item.id);
+    this.busy = false;
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     AppStorage.setOrCreate('detailFav', next);
-    AppStore.bumpFav();
     promptAction.showToast({ message: next ? '已收藏' : '已取消收藏', duration: 1200 });
   }
 
   private sellerName(): string {
-    return sellerNameOf(this.item !== null ? this.item.sellerId : '');
-  }
-
-  /** 立即联系：生成一条进行中的交易并进入交易管理；本人商品、已完成与重复发起都拦下。 */
-  private contactSeller(): void {
     const item = this.item;
     if (item === null) {
+      return '';
+    }
+    return item.sellerName !== undefined && item.sellerName.length > 0 ? item.sellerName : sellerNameOf(item.sellerId);
+  }
+
+  /** 立即联系：云端生成一条进行中的交易并进入交易管理；本人商品、已完成与重复发起都由云端拦下。 */
+  private async contactSeller(): Promise<void> {
+    const item = this.item;
+    if (item === null || this.busy) {
       return;
     }
-    if (item.sellerId === CURRENT_USER_ID) {
+    if (item.sellerId === this.currentUserId && this.currentUserId.length > 0) {
       promptAction.showToast({ message: '这是你发布的商品', duration: 1500 });
       return;
     }
-    const store = AppStore.get();
-    if (hasFinishedTrade(store.listTrades(), item.id)) {
+    if (hasFinishedTrade(AppStore.get().listTrades(), item.id)) {
       this.sold = true;
       promptAction.showToast({ message: '该商品已交易完成', duration: 1500 });
       return;
     }
-    if (hasOngoingTrade(store.listTrades(), item.id)) {
+    if (hasOngoingTrade(AppStore.get().listTrades(), item.id)) {
       promptAction.showToast({ message: '交易已在进行中', duration: 1500 });
       this.pathStack.pushPath({ name: 'trade' });
       return;
     }
-    const now = formatTradeTime(new Date());
-    const trade = createTrade(item, 'T' + Date.now().toString(), now);
-    store.addTrade(trade);
-    // 交易动态消息：发起即通知，未读角标 +1
-    const msg = buildMessage(MSG_CREATED, trade, AppStore.nextMessageId(), now, '');
-    if (msg !== null) {
-      store.addMessage(msg);
+    if (!this.guard()) {
+      return;
     }
-    AppStore.bumpTrade();
-    AppStore.bumpMsg();
+    this.busy = true;
+    const err = await CloudStore.createTrade(item.id);
+    this.busy = false;
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     promptAction.showToast({ message: '已发起交易', duration: 1500 });
     this.pathStack.pushPath({ name: 'trade' });
   }

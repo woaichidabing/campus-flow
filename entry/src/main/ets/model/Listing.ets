@@ -16,4 +16,8 @@ export interface Listing {
   images: ResourceStr[];
   createdAt: string;
   status: string;
+  /** 云端返回：该商品是否已交易完成（本地种子无此字段时按 false 处理） */
+  sold?: boolean;
+  /** 云端返回：卖家昵称（本地种子无此字段时按卖家 id 回落） */
+  sellerName?: string;
 }

@@ -2,6 +2,7 @@ import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { Message, MSG_BOOKED, MSG_DONE } from '../model/Message';
 import { AppStore } from '../service/AppStore';
+import { CloudStore } from '../service/CloudStore';
 import { messageNewestFirst, unreadCount } from '../service/MessageFlow';
 import { NavBar } from '../components/NavBar';
 
@@ -16,6 +17,8 @@ export struct MessagePage {
   @State items: Message[] = [];
   @State unread: number = 0;
   @StorageProp('msgVersion') @Watch('reload') msgVersion: number = 0;
+  @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageProp('offline') offline: boolean = false;
 
   aboutToAppear(): void {
     this.reload();
@@ -41,21 +44,35 @@ export struct MessagePage {
     return kind === MSG_DONE ? Theme.GREEN : (kind === MSG_BOOKED ? Theme.ORANGE : Theme.PRIMARY);
   }
 
-  /** 点击消息：标记已读并进入交易管理。 */
-  private openTrade(m: Message): void {
-    if (!m.read) {
-      AppStore.get().markMessageRead(m.id);
-      AppStore.bumpMsg();
+  /** 点击消息：云端标记已读并进入交易管理。 */
+  private async openTrade(m: Message): Promise<void> {
+    if (!m.read && !this.offline && this.isLoggedIn) {
+      const err = await CloudStore.markMessageRead(m.id);
+      if (err.length > 0) {
+        promptAction.showToast({ message: err, duration: 1800 });
+      }
     }
     this.pathStack.pushPath({ name: 'trade' });
   }
 
-  private readAll(): void {
+  private async readAll(): Promise<void> {
     if (this.unread === 0) {
       return;
     }
-    AppStore.get().markAllMessagesRead();
-    AppStore.bumpMsg();
+    if (this.offline) {
+      promptAction.showToast({ message: '离线模式下不能操作，请联网后重试', duration: 1800 });
+      return;
+    }
+    if (!this.isLoggedIn) {
+      promptAction.showToast({ message: '请先登录', duration: 1500 });
+      this.pathStack.pushPath({ name: 'login' });
+      return;
+    }
+    const err = await CloudStore.markAllMessagesRead();
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     this.reload();
     promptAction.showToast({ message: '已全部标为已读', duration: 1200 });
   }

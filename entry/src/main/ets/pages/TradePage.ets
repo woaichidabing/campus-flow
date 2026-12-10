@@ -2,10 +2,9 @@ import { promptAction } from '@kit.ArkUI';
 import { Theme } from '../common/Theme';
 import { Trade, TradeStep, TRADE_ALL, TRADE_ONGOING, TRADE_DONE, STEP_CURRENT } from '../model/Trade';
 import { AppStore } from '../service/AppStore';
+import { CloudStore } from '../service/CloudStore';
 import { filterTrades } from '../service/Query';
-import { bookTrade, completeTrade, formatTradeTime, newestFirst } from '../service/TradeFlow';
-import { buildMessage } from '../service/MessageFlow';
-import { MSG_BOOKED, MSG_DONE } from '../model/Message';
+import { newestFirst } from '../service/TradeFlow';
 import { NavBar } from '../components/NavBar';
 import { TimelineItem } from '../components/TimelineItem';
 
@@ -20,6 +19,10 @@ export struct TradePage {
   /** 正在展开「预约面交」输入的交易 id，空串表示未展开 */
   @State activeId: string = '';
   @State bookText: string = '';
+  @State busy: boolean = false;
+  @StorageProp('tradeVersion') @Watch('reload') tradeVersion: number = 0;
+  @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageProp('offline') offline: boolean = false;
 
   aboutToAppear(): void {
     this.reload();
@@ -52,41 +55,59 @@ export struct TradePage {
     return t.id + '|' + t.status + '|' + this.activeId + '|' + parts.join('|');
   }
 
-  private book(t: Trade): void {
+  /** 写操作前置：离线禁写、未登录跳登录。返回 false 表示已拦截。 */
+  private guard(): boolean {
+    if (this.offline) {
+      promptAction.showToast({ message: '离线模式下不能操作，请联网后重试', duration: 1800 });
+      return false;
+    }
+    if (!this.isLoggedIn) {
+      promptAction.showToast({ message: '请先登录', duration: 1500 });
+      this.pathStack.pushPath({ name: 'login' });
+      return false;
+    }
+    return true;
+  }
+
+  private async book(t: Trade): Promise<void> {
+    if (this.busy) {
+      return;
+    }
     const text = this.bookText.trim();
     if (text.length === 0) {
       promptAction.showToast({ message: '请填写预约时间', duration: 1200 });
       return;
     }
-    const next = bookTrade(t, text);
-    AppStore.get().updateTrade(next);
-    this.pushMessage(MSG_BOOKED, next, text, formatTradeTime(new Date()));
-    AppStore.bumpTrade();
+    if (!this.guard()) {
+      return;
+    }
+    this.busy = true;
+    const err = await CloudStore.bookTrade(t.id, text);
+    this.busy = false;
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     this.activeId = '';
     this.bookText = '';
     this.reload();
     promptAction.showToast({ message: '已预约面交', duration: 1200 });
   }
 
-  private finish(t: Trade): void {
-    const now = formatTradeTime(new Date());
-    const next = completeTrade(t, now);
-    AppStore.get().updateTrade(next);
-    // 消息时间复用时间线完成时间，避免两次取时间跨分钟不一致
-    this.pushMessage(MSG_DONE, next, '', now);
-    AppStore.bumpTrade();
+  private async finish(t: Trade): Promise<void> {
+    if (this.busy || !this.guard()) {
+      return;
+    }
+    this.busy = true;
+    const err = await CloudStore.completeTrade(t.id);
+    this.busy = false;
+    if (err.length > 0) {
+      promptAction.showToast({ message: err, duration: 1800 });
+      return;
+    }
     this.activeId = '';
     this.reload();
     promptAction.showToast({ message: '交易已完成', duration: 1200 });
-  }
-
-  /** 交易动态消息：预约与完成各生成一条未读消息；nowText 由调用方传入，与时间线保持同一时刻。 */
-  private pushMessage(kind: string, trade: Trade, appointment: string, nowText: string): void {
-    const msg = buildMessage(kind, trade, AppStore.nextMessageId(), nowText, appointment);
-    if (msg !== null) {
-      AppStore.get().addMessage(msg);
-      AppStore.bumpMsg();
-    }
   }
 
   // 无参 builder 读 this.tab：带值参数的 @Builder 不随 @State 刷新
