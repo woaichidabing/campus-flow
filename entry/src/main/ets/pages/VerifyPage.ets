@@ -1,17 +1,21 @@
 import { Theme } from '../common/Theme';
 import { AppStore } from '../service/AppStore';
-import { CURRENT_USER_NAME, CURRENT_USER_STUDENT_ID } from '../data/SeedData';
 import { DEFAULT_CAMPUS } from '../data/Campus';
 import { NavBar } from '../components/NavBar';
 
 /**
- * 校园认证 —— 只读状态页：展示认证结果与核验信息。
- * 参考图未提供该屏，沿用现有卡片范式；认证信息来自本地常量与当前校区，不提供修改入口。
+ * 校园认证 —— 只读状态页。
+ * 学生认证模块尚未接入：本页固定显示「未认证」，并明确说明演示账号不是真实学生身份认证
+ * （02/08 文档红线：不得把模拟认证宣传为真实认证）。
  */
 @Component
 export struct VerifyPage {
   pathStack: NavPathStack = new NavPathStack();
   @State campus: string = DEFAULT_CAMPUS;
+  @StorageProp('authVersion') authVersion: number = 0;
+  @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageProp('currentUserName') userName: string = '';
+  @StorageProp('currentUserPhone') userPhone: string = '';
 
   aboutToAppear(): void {
     const saved = AppStore.get().getCampus();
@@ -54,20 +58,20 @@ export struct VerifyPage {
 
         Scroll() {
           Column({ space: 16 }) {
-            // 认证结果卡
+            // 认证结果卡：固定未认证
             Column({ space: 8 }) {
               Row({ space: 8 }) {
-                SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+                SymbolGlyph($r('sys.symbol.exclamationmark_circle_fill'))
                   .fontSize(24)
-                  .fontColor([Theme.GREEN])
+                  .fontColor([Theme.ORANGE])
                   .renderingStrategy(SymbolRenderingStrategy.SINGLE)
-                Text('已认证')
+                Text('未认证')
                   .fontSize(18)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(Theme.TEXT_MAIN)
               }
 
-              Text('已完成本校学生身份核验，可发布闲置、发起交易与预约面交。')
+              Text('学生认证模块尚未接入，当前账号为演示账号，非真实学生身份认证。')
                 .fontSize(13)
                 .fontColor(Theme.TEXT_SUB)
             }
@@ -78,24 +82,24 @@ export struct VerifyPage {
             .borderRadius(16)
             .shadow({ radius: 16, color: Theme.SHADOW_COLOR, offsetY: 4 })
 
-            // 核验信息卡
+            // 账号信息卡
             Column() {
-              this.infoRow('姓名', CURRENT_USER_NAME)
+              this.infoRow('姓名', this.isLoggedIn ? this.userName : '未登录')
               this.line()
-              this.infoRow('学号', CURRENT_USER_STUDENT_ID)
+              this.infoRow('手机号', this.isLoggedIn ? this.userPhone : '—')
               this.line()
-              this.infoRow('认证校区', this.campus)
+              this.infoRow('所在校区', this.campus)
               this.line()
-              this.infoRow('认证方式', '学号核验')
+              this.infoRow('认证方式', '未接入')
             }
             .width('100%')
             .backgroundColor(Theme.CARD)
             .borderRadius(16)
             .shadow({ radius: 16, color: Theme.SHADOW_COLOR, offsetY: 4 })
 
-            Text('认证信息仅保存在本机，不会上传服务器。')
+            Text('演示账号 · 非真实学生认证')
               .fontSize(12)
-              .fontColor(Theme.TEXT_WEAK)
+              .fontColor(Theme.ORANGE)
               .width('100%')
               .textAlign(TextAlign.Center)
           }

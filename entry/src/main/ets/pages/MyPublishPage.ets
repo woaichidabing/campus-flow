@@ -2,7 +2,6 @@ import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { AppStore } from '../service/AppStore';
 import { ownListings } from '../service/Query';
-import { CURRENT_USER_ID } from '../data/SeedData';
 import { NavBar } from '../components/NavBar';
 import { ProductRow } from '../components/ProductRow';
 import { PillButton } from '../components/PillButton';
@@ -16,13 +15,15 @@ export struct MyPublishPage {
   pathStack: NavPathStack = new NavPathStack();
   @State items: Listing[] = [];
   @StorageProp('dataVersion') @Watch('reload') dataVersion: number = 0;
+  @StorageProp('authVersion') @Watch('reload') authVersion: number = 0;
+  @StorageProp('currentUserId') @Watch('reload') currentUserId: string = '';
 
   aboutToAppear(): void {
     this.reload();
   }
 
   reload(): void {
-    this.items = ownListings(AppStore.get().listListings(), CURRENT_USER_ID);
+    this.items = ownListings(AppStore.get().listListings(), this.currentUserId);
   }
 
   private openDetail(id: string): void {
