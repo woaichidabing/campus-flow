@@ -934,7 +934,16 @@ async function uploadImage(ctx, data) {
   }
   const objectPath = ctx.uid + '/' + Date.now() + '_' + crypto.randomBytes(3).toString('hex') + '.' + ext;
   const bucket = app.storage.from(IMAGE_BUCKET);
-  const res = await bucket.upload(objectPath, buf, { contentType: IMAGE_TYPES[ext] });
+  // node 端 SDK 的普通 upload 走 V3 签名分支，会把对象类型的 body 直接 JSON.stringify，
+  // Buffer 会被存成 {"type":"Buffer","data":[...]} 文本（不是图片）。
+  // 改用「签名直传」：uploadToSignedUrl 是匿名直传（withCredentials=false），Buffer 原样作为请求体。
+  // createSignedUploadUrl 的请求本身没有 body，需要带上 content-type 才会走签名分支，否则报凭证缺失。
+  bucket.setHeader('content-type', 'application/json');
+  const signed = await bucket.createSignedUploadUrl(objectPath);
+  if (signed.error || !signed.data || !signed.data.token) {
+    throw new ApiError('图片上传失败：' + ((signed.error && signed.error.message) || '获取上传凭证失败'), 'IMAGE_UPLOAD_FAILED');
+  }
+  const res = await bucket.uploadToSignedUrl(objectPath, signed.data.token, buf, { contentType: IMAGE_TYPES[ext] });
   if (res.error) {
     throw new ApiError('图片上传失败：' + (res.error.message || '未知错误'), 'IMAGE_UPLOAD_FAILED');
   }
