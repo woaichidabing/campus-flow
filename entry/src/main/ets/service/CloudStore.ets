@@ -16,7 +16,8 @@ import {
   ListingIdInput,
   TradeBookInput,
   TradeIdInput,
-  MessageIdInput
+  MessageIdInput,
+  UploadImageInput
 } from './CloudFlow';
 import { Listing } from '../model/Listing';
 import { Demand } from '../model/Demand';
@@ -42,6 +43,12 @@ function rowOf(raw: RawRow | null, key: string): RawRow | null {
 /** 无入参接口的空请求体。 */
 function emptyBody(): Object {
   return new Object();
+}
+
+/** 图片上传结果：成功时 error 为空串、url 为云端公网地址；失败时相反。 */
+export interface UploadOutcome {
+  url: string;
+  error: string;
 }
 
 /**
@@ -219,6 +226,20 @@ export class CloudStore {
   }
 
   // ---------------------------------------------------------------- 写操作
+
+  /** 上传图片（base64 → 云存储），返回公网地址；只上传不落业务表，发布商品时再把地址写进 images。 */
+  static async uploadImage(base64: string, ext: string): Promise<UploadOutcome> {
+    const payload: UploadImageInput = { base64: base64, ext: ext };
+    const result = await CloudStore.call('upload.image', payload);
+    if (!result.ok) {
+      return { url: '', error: result.error };
+    }
+    const url = result.data === null ? '' : text(result.data, 'fileId');
+    if (url.length === 0) {
+      return { url: '', error: '图片上传失败，请稍后重试' };
+    }
+    return { url: url, error: '' };
+  }
 
   static async publishListing(input: ListingInput): Promise<string> {
     const result = await CloudStore.call('listings.publish', input);

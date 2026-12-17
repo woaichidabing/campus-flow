@@ -69,6 +69,38 @@ export interface MessageIdInput {
   id: string;
 }
 
+export interface UploadImageInput {
+  base64: string;
+  ext: string;
+}
+
+/** 单张图片上限，与云函数 IMAGE_TOO_LARGE 规则一致。 */
+export const MAX_IMAGE_BYTES: number = 2 * 1024 * 1024;
+
+/**
+ * 从本地 URI / 路径取扩展名：仅放行云存储白名单里的 png/jpeg/webp，
+ * 其余（jpg、未知格式、无扩展名）一律按 jpg 处理，保证云端 contentType 合法。
+ */
+export function imageExtOf(uri: string): string {
+  const clean = uri.split('?')[0].split('#')[0];
+  const parts = clean.split('/');
+  const name = parts.length > 0 ? parts[parts.length - 1] : '';
+  const dot = name.lastIndexOf('.');
+  const ext = dot >= 0 ? name.substring(dot + 1).toLowerCase() : '';
+  if (ext === 'png' || ext === 'jpeg' || ext === 'webp') {
+    return ext;
+  }
+  return 'jpg';
+}
+
+/** 上传前的大小预检：返回空串表示通过，否则返回与云端一致的提示文案。 */
+export function checkImageBytes(size: number): string {
+  if (size > MAX_IMAGE_BYTES) {
+    return '图片不能超过 2MB';
+  }
+  return '';
+}
+
 function str(raw: RawRow, key: string): string {
   const v = raw[key];
   return typeof v === 'string' ? (v as string) : '';

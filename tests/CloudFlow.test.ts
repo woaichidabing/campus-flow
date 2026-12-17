@@ -2,6 +2,8 @@ import {
   checkPhone,
   checkName,
   checkPassword,
+  imageExtOf,
+  checkImageBytes,
   toListing,
   toTrade,
   toDemand,
@@ -156,5 +158,19 @@ ok(a1.uid === 'U001', '账号 uid');
 ok(a1.phone === '13800138000', '账号手机号');
 ok(a1.name === '校园小达人', '账号姓名');
 ok(a1.createdAt === '12-10 02:09', '账号注册时间');
+
+// ---- 图片上传辅助：本地路径取扩展名 + 大小预检（与云端 2MB 规则同文案）
+
+ok(imageExtOf('file:///data/storage/pub_1_0.jpg') === 'jpg', 'jpg 扩展名');
+ok(imageExtOf('file:///data/a/b.PNG') === 'png', '大写扩展名转小写');
+ok(imageExtOf('file:///data/a.jpeg') === 'jpeg', 'jpeg 保留');
+ok(imageExtOf('file:///data/a.webp') === 'webp', 'webp 保留');
+ok(imageExtOf('file:///data/a.heic') === 'jpg', '不支持的格式回落 jpg');
+ok(imageExtOf('file:///data/noext') === 'jpg', '无扩展名回落 jpg');
+ok(imageExtOf('') === 'jpg', '空串回落 jpg');
+ok(imageExtOf('file:///data/a.jpg?x=1') === 'jpg', '带查询参数仍能取到');
+ok(checkImageBytes(0) === '', '0 字节通过');
+ok(checkImageBytes(2 * 1024 * 1024) === '', '正好 2MB 通过');
+ok(checkImageBytes(2 * 1024 * 1024 + 1) === '图片不能超过 2MB', '超过 2MB 拒绝');
 
 console.log('CLOUDFLOW TESTS PASSED · ' + n + ' assertions');

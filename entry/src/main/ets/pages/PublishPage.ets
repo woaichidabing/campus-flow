@@ -2,10 +2,11 @@ import { promptAction } from '@kit.ArkUI';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 import { Theme } from '../common/Theme';
 import { AppStore } from '../service/AppStore';
-import { CloudStore } from '../service/CloudStore';
-import { ListingInput } from '../service/CloudFlow';
+import { CloudStore, UploadOutcome } from '../service/CloudStore';
+import { ListingInput, imageExtOf, checkImageBytes } from '../service/CloudFlow';
 import { appendImages, removeImageAt, MAX_IMAGES } from '../service/PublishFlow';
 import { DEFAULT_CAMPUS, DEFAULT_MEETUP } from '../data/SeedData';
 import { CATEGORIES } from '../data/Categories';
@@ -27,6 +28,8 @@ export struct PublishPage {
   /** 已选图片的本地 URI（复制到应用沙箱，重启后仍可读） */
   @State images: string[] = [];
   @State busy: boolean = false;
+  /** 提交阶段文案：上传第几张图 / 发布中，显示在底部按钮上 */
+  @State stageText: string = '';
   @StorageProp('isLoggedIn') isLoggedIn: boolean = false;
   @StorageProp('offline') offline: boolean = false;
 
@@ -69,6 +72,29 @@ export struct PublishPage {
     this.images = removeImageAt(this.images, index);
   }
 
+  /** 把应用沙箱里的一张图读成 base64 并上传云存储，返回公网地址或错误文案。 */
+  private async uploadOne(uri: string): Promise<UploadOutcome> {
+    try {
+      const path = new fileUri.FileUri(uri).path;
+      const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+      try {
+        const size = fs.statSync(file.fd).size;
+        const tooBig = checkImageBytes(size);
+        if (tooBig.length > 0) {
+          return { url: '', error: tooBig };
+        }
+        const buf = new ArrayBuffer(size);
+        fs.readSync(file.fd, buf);
+        const base64 = new util.Base64Helper().encodeToStringSync(new Uint8Array(buf));
+        return await CloudStore.uploadImage(base64, imageExtOf(uri));
+      } finally {
+        fs.closeSync(file);
+      }
+    } catch (e) {
+      return { url: '', error: '图片读取失败，请重新选择' };
+    }
+  }
+
   private pick(range: string[], current: string, onPick: (v: string) => void): void {
     TextPickerDialog.show({
       range: range,
@@ -108,6 +134,21 @@ export struct PublishPage {
       this.pathStack.pushPath({ name: 'login' });
       return;
     }
+    this.busy = true;
+    // 图片先上传云存储拿公网地址，再随商品一起发布；任一失败中止发布，不发半成品数据
+    const urls: string[] = [];
+    for (let i = 0; i < this.images.length; i++) {
+      this.stageText = '上传图片 ' + (i + 1).toString() + '/' + this.images.length.toString() + '…';
+      const out = await this.uploadOne(this.images[i]);
+      if (out.error.length > 0) {
+        this.busy = false;
+        this.stageText = '';
+        promptAction.showToast({ message: out.error, duration: 1800 });
+        return;
+      }
+      urls.push(out.url);
+    }
+    this.stageText = '发布中…';
     const campus = AppStore.get().getCampus();
     const meetup = AppStore.get().getMeetupSpot();
     const input: ListingInput = {
@@ -118,11 +159,11 @@ export struct PublishPage {
       condition: this.condition,
       campus: campus.length > 0 ? campus : DEFAULT_CAMPUS,
       meetupLocation: meetup.length > 0 ? meetup : DEFAULT_MEETUP,
-      images: this.images
+      images: urls
     };
-    this.busy = true;
     const err = await CloudStore.publishListing(input);
     this.busy = false;
+    this.stageText = '';
     if (err.length > 0) {
       promptAction.showToast({ message: err, duration: 1800 });
       return;
@@ -268,7 +309,7 @@ export struct PublishPage {
 
         Column() {
           PillButton({
-            label: this.busy ? '发布中…' : '发布',
+            label: this.busy ? (this.stageText.length > 0 ? this.stageText : '发布中…') : '发布',
             kind: this.busy ? 'disabled' : 'primary',
             onTap: () => { this.submit(); }
           })
