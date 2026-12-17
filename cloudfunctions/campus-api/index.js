@@ -916,19 +916,30 @@ async function markMessageRead(ctx, data, all) {
 
 // ---------------------------------------------------------------- 图片
 
+const IMAGE_BUCKET = 'campus-images';
+const IMAGE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
 async function uploadImage(ctx, data) {
   const base64 = String(data.base64 || '');
   if (base64.length === 0) {
     throw new ApiError('图片内容为空', 'IMAGE_EMPTY');
   }
   const ext = String(data.ext || 'jpg').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
+  if (!IMAGE_TYPES[ext]) {
+    throw new ApiError('仅支持 jpg / png / webp 图片', 'IMAGE_TYPE_UNSUPPORTED');
+  }
   const buf = Buffer.from(base64, 'base64');
   if (buf.length > 2 * 1024 * 1024) {
     throw new ApiError('图片不能超过 2MB', 'IMAGE_TOO_LARGE');
   }
-  const cloudPath = 'listings/' + ctx.uid + '/' + Date.now() + '_' + crypto.randomBytes(3).toString('hex') + '.' + ext;
-  const res = await app.uploadFile({ cloudPath: cloudPath, fileContent: buf });
-  return ok({ fileId: res.fileID });
+  const objectPath = ctx.uid + '/' + Date.now() + '_' + crypto.randomBytes(3).toString('hex') + '.' + ext;
+  const bucket = app.storage.from(IMAGE_BUCKET);
+  const res = await bucket.upload(objectPath, buf, { contentType: IMAGE_TYPES[ext] });
+  if (res.error) {
+    throw new ApiError('图片上传失败：' + (res.error.message || '未知错误'), 'IMAGE_UPLOAD_FAILED');
+  }
+  const url = bucket.getPublicUrl(objectPath).data.publicUrl;
+  return ok({ fileId: url, path: objectPath });
 }
 
 // ---------------------------------------------------------------- 分发
