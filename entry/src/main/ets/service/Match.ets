@@ -90,12 +90,17 @@ export function budgetValid(budget: number | null): boolean {
   return budget !== null && budget > 0;
 }
 
-export function match(demand: Demand, listings: Listing[], weights: Weights = DEFAULT_WEIGHTS): MatchResult[] {
+export function match(demand: Demand, listings: Listing[], weights: Weights = DEFAULT_WEIGHTS, excludeSellerId: string = ''): MatchResult[] {
   const demandTokens = tokensOf(demand.text);
+  // 不能自己匹配自己：需求发布者优先取 demand.ownerId，缺省用调用方传入的当前登录 uid 兜底
+  const ownerId = demand.ownerId !== undefined && demand.ownerId.length > 0 ? demand.ownerId : excludeSellerId;
   const results: MatchResult[] = [];
   for (const item of listings) {
-    // 门票：在售 + 品类一致 + 预算内（预算未设不作要求）
-    if (item.status !== '在售') {
+    // 门票：在售（未被交易完成）+ 不是本人发布 + 品类一致 + 预算内（预算未设不作要求）
+    if (item.status !== '在售' || item.sold === true) {
+      continue;
+    }
+    if (ownerId.length > 0 && item.sellerId === ownerId) {
       continue;
     }
     if (demand.category.length > 0 && item.category !== demand.category) {

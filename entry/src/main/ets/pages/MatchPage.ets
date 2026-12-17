@@ -2,7 +2,7 @@ import { Theme } from '../common/Theme';
 import { Listing } from '../model/Listing';
 import { Demand, MatchResult } from '../model/Demand';
 import { AppStore } from '../service/AppStore';
-import { match } from '../service/Match';
+import { match, DEFAULT_WEIGHTS } from '../service/Match';
 import { NavBar } from '../components/NavBar';
 import { Chip } from '../components/Chip';
 import { PillButton } from '../components/PillButton';
@@ -32,7 +32,9 @@ export struct MatchPage {
     }
     this.demand = d;
     if (d !== null) {
-      this.results = match(d, this.listings);
+      // 需求缺 ownerId 时用当前登录 uid 兜底：自己发布的商品不推荐给自己
+      const uid = AppStorage.get<string>('currentUserId');
+      this.results = match(d, this.listings, DEFAULT_WEIGHTS, uid === undefined ? '' : uid);
     }
   }
 

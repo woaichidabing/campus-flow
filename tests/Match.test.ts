@@ -1,4 +1,4 @@
-import { match, parseBudget } from '../entry/src/main/ets/service/Match';
+import { match, parseBudget, DEFAULT_WEIGHTS } from '../entry/src/main/ets/service/Match';
 import { Listing } from '../entry/src/main/ets/model/Listing';
 import { Demand } from '../entry/src/main/ets/model/Demand';
 
@@ -83,5 +83,24 @@ const withMin: Demand = { id: 'D', text: '想买笔记本电脑', category: '电
 ok(match(withMin, [item('M', '笔记本', '电子产品', 500, '95新', '东校区', '在售', '2026-11-30 09:00')]).length === 0, 'below min excluded');
 ok(match(withMin, [laptop]).length === 1, 'above min kept');
 ok(match(d, [item('M', '笔记本', '电子产品', 500, '95新', '东校区', '在售', '2026-11-30 09:00')]).length === 1, 'no min keeps cheap');
+
+// 不能自己匹配自己：需求发布者 = 卖家时排除；别人的商品照常；需求缺 ownerId 时用当前登录人兜底
+const mine = item('MINE', '联想笔记本', '电子产品', 1800, '95新', '东校区', '在售', '2026-11-30 09:00'); // sellerId 默认 U001
+const others = item('OTHER', '联想笔记本', '电子产品', 1800, '95新', '东校区', '在售', '2026-11-30 09:00');
+others.sellerId = 'U002';
+const dOwnerU1: Demand = { id: 'D', text: '想买笔记本电脑', category: '电子产品', budget: 2000, condition: '9成新', campus: '东校区', ownerId: 'U001' };
+const dOwnerU2: Demand = { id: 'D', text: '想买笔记本电脑', category: '电子产品', budget: 2000, condition: '9成新', campus: '东校区', ownerId: 'U002' };
+ok(match(dOwnerU1, [mine]).length === 0, 'own listing excluded by demand.ownerId');
+ok(match(dOwnerU1, [others]).length === 1, 'other seller listing kept');
+ok(match(dOwnerU2, [mine]).length === 1, 'not excluded when owner is someone else');
+ok(match(d, [mine]).length === 1, 'no ownerId and no exclude input keeps legacy behavior');
+ok(match(d, [mine], DEFAULT_WEIGHTS, 'U001').length === 0, 'own listing excluded by excludeSellerId fallback');
+ok(match(d, [mine], DEFAULT_WEIGHTS, 'U002').length === 1, 'fallback of other uid keeps listing');
+ok(match(d, [mine], DEFAULT_WEIGHTS, '').length === 1, 'empty fallback keeps listing');
+
+// 已交易完成的商品（sold 标记）不再参与匹配，哪怕库里 status 仍是「在售」
+const soldMark = item('SOLD', '联想笔记本', '电子产品', 1800, '95新', '东校区', '在售', '2026-11-30 09:00');
+soldMark.sold = true;
+ok(match(d, [soldMark]).length === 0, 'sold flag excluded');
 
 console.log('MATCH TESTS PASSED · ' + n + ' assertions');
